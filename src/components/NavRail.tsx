@@ -11,6 +11,11 @@ import {
 import type { ActiveView } from "../types/navigation";
 import { formatShortcut } from "../utils/vaultHelpers";
 import NavRailItem from "./NavRailItem";
+import { lockVault } from "../services/vaultService";
+
+type NavRailProps = {
+  onLock: () => void;
+};
 
 const NAV_TABS: {
   id: ActiveView;
@@ -23,7 +28,12 @@ const NAV_TABS: {
   { id: "trash", label: "Trash", Icon: TrashIcon },
 ];
 
-function NavRail() {
+function NavRail({ onLock }: NavRailProps) {
+  async function handleLock() {
+    await lockVault();
+    onLock();
+  }
+
   return (
     <nav className="flex flex-col h-full items-center justify-between bg-surface-chrome py-3">
       <div className="flex flex-col items-center gap-2">
@@ -56,7 +66,7 @@ function NavRail() {
           variant="utility"
           icon={<LockIcon size={22} weight="light" />}
           label={`Lock Vault (${formatShortcut("L")})`}
-          onClick={() => {}}
+          onClick={handleLock}
         />
         <NavRailItem
           variant="utility"

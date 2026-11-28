@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
+docs/
 CLAUDE.md
 .claude/

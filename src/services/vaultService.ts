@@ -27,13 +27,13 @@ export type AppSettings = {
 };
 
 // DEV: flip to test LockScreen / onboarding flows
-const DEV_START = "unlocked" as "unlocked" | "locked" | "no-vault";
+const DEV_START = "no-vault" as "unlocked" | "locked" | "no-vault";
 
 let mockDb = updateFlags([...INITIAL_MOCK_VAULT]);
 let clipboardClearTimer: number | undefined;
 let isUnlocked = DEV_START === "unlocked";
 let vaultExists = DEV_START !== "no-vault";
-let mockMasterPassword: string | null = null;
+let mockMasterPassword: null | string = "Adyton";
 let mockSettings: AppSettings = {
   autoLockMinutes: 5,
   clipboardClearSeconds: 30,

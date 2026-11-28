@@ -9,3 +9,5 @@ export type VaultSelection =
   | { mode: "create"; previousId: string | null };
 
 export type VaultSortBy = "title" | "updated";
+
+export type AppPhase = "loading" | "no-vault" | "locked" | "unlocked";

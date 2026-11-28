@@ -1,23 +1,39 @@
-import TitleBar from "./components/TitleBar";
-import NavRail from "./components/NavRail";
-import VaultList from "./components/VaultList";
-import ItemInspector from "./components/ItemInspector";
+import { getVaultStatus, type VaultStatus } from "./services/vaultService";
+import type { AppPhase } from "./types/navigation";
+import { useEffect, useState } from "react";
+import Workspace from "./screens/Workspace";
+import LockScreen from "./screens/LockScreen";
+import Onboarding from "./screens/Onboarding";
 
-//import { useState } from "react";
-// import type { ActiveView, ActiveModal } from "./types/navigation";
+function phaseFromStatus(status: VaultStatus): AppPhase {
+  if (!status.exists) return "no-vault";
+  if (!status.isUnlocked) return "locked";
+  return "unlocked";
+}
 
 function App() {
-  // const [activeView, setActiveView] = useState<ActiveView>("all");
-  // const [, setActiveModal] = useState<ActiveModal>(null);
+  const [phase, setPhase] = useState<AppPhase>("loading");
 
-  return (
-    <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] ">
-      <TitleBar />
-      <NavRail />
-      <VaultList />
-      <ItemInspector />
-    </div>
-  );
+  useEffect(() => {
+    let ignore = false;
+    async function loadPhase() {
+      const status = await getVaultStatus();
+      if (!ignore) setPhase(phaseFromStatus(status));
+    }
+    loadPhase();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  if (phase === "loading")
+    return <div data-tauri-drag-region className="bg-surface-base h-full" />;
+  if (phase === "no-vault")
+    return <Onboarding onCreated={() => setPhase("unlocked")} />;
+  if (phase === "locked")
+    return <LockScreen onUnlocked={() => setPhase("unlocked")} />;
+  return <Workspace onLocked={() => setPhase("locked")} />;
 }
 
 export default App;
