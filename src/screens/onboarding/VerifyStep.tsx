@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { randomInt } from "../../utils/randomInt";
 import { finishVaultSetup } from "../../services/vaultService";
+import { isBip39Word } from "../../utils/bip39";
 
 function pickPositions(): number[] {
   const positions: number[] = [];
@@ -12,16 +13,17 @@ function pickPositions(): number[] {
 }
 
 type VerifyStepProps = {
+  words: string[];
   onVerified: () => void;
   onBack: () => void;
 };
 
-function VerifyStep({ onVerified, onBack }: VerifyStepProps) {
+function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
   const [positions] = useState(() => pickPositions());
   const [answers, setAnswers] = useState(["", "", ""]);
   const [error, setError] = useState("");
 
-  const allFilled = answers.every((answer) => answer.trim() !== "");
+  const allValid = answers.every((answer) => isBip39Word(answer));
 
   function handleChange(index: number, value: string) {
     const newAnswers = [...answers];
@@ -44,35 +46,61 @@ function VerifyStep({ onVerified, onBack }: VerifyStepProps) {
   }
 
   return (
-    <div className="w-full max-w-80 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-100 animate-fade-in motion-reduce:animate-none">
       <p className="mb-1 text-micro text-ink-muted">Step 3 of 3</p>
       <h1 className="text-title font-semibold">Check your recovery phrase</h1>
-      <p className="mt-1 text-label text-ink-secondary">
-        Type these words from your paper.
+      <p
+        role="alert"
+        className={
+          error === ""
+            ? "mt-1 text-label text-ink-secondary"
+            : "mt-1 text-label text-signal-warning"
+        }
+      >
+        {error === "" ? "Fill in the 3 missing words from your paper" : error}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
-        {positions.map((position, index) => (
-          <label key={position} className="flex flex-col gap-1.5">
-            <span className="text-label text-ink-muted">
-              Word {position + 1}
-            </span>
-            <input
-              value={answers[index]}
-              onChange={(e) => handleChange(index, e.target.value)}
-              autoFocus={index === 0}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              className="field py-2 font-mono"
-            />
-          </label>
-        ))}
+      <form onSubmit={handleSubmit} className="mt-6">
+        <ol className="grid grid-cols-3 gap-x-4 gap-y-2">
+          {words.map((word, index) => {
+            // -1 = a word the user already sees; 0, 1, 2 = one of the 3 to type
+            const answerIndex = positions.indexOf(index);
 
-        {error && <p className="text-label text-signal-warning">{error}</p>}
+            return (
+              <li key={index} className="flex items-center gap-2">
+                <span className="w-4 text-right text-micro text-ink-muted">
+                  {index + 1}
+                </span>
+                {answerIndex === -1 ? (
+                  <input
+                    value={word}
+                    disabled
+                    className="field py-1 font-mono text-label disabled:text-ink-muted"
+                  />
+                ) : (
+                  <input
+                    value={answers[answerIndex]}
+                    onChange={(e) => handleChange(answerIndex, e.target.value)}
+                    autoFocus={answerIndex === 0}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-label={`Word ${index + 1}`}
+                    className={`field py-1 font-mono text-label ${
+                      answers[answerIndex] !== "" &&
+                      !isBip39Word(answers[answerIndex])
+                        ? "not-focus:border-signal-warning"
+                        : ""
+                    }`}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
-        <div className="mt-2 flex justify-between">
+        <div className="mt-8 flex justify-between">
           <button
             type="button"
             onClick={onBack}
@@ -82,7 +110,7 @@ function VerifyStep({ onVerified, onBack }: VerifyStepProps) {
           </button>
           <button
             type="submit"
-            disabled={!allFilled}
+            disabled={!allValid}
             className="btn btn-primary"
           >
             Finish

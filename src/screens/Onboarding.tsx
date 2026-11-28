@@ -33,7 +33,11 @@ function Onboarding({ onCreated }: OnboardingProps) {
     content = <PhraseStep words={words} onContinue={() => setStep("verify")} />;
   } else {
     content = (
-      <VerifyStep onVerified={onCreated} onBack={() => setStep("phrase")} />
+      <VerifyStep
+        words={words}
+        onVerified={onCreated}
+        onBack={() => setStep("phrase")}
+      />
     );
   }
 
