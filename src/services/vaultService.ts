@@ -182,7 +182,7 @@ let pendingSetup: { masterPassword: string; words: string[] } | null = null;
 export async function startVaultSetup(
   masterPassword: string,
 ): Promise<string[]> {
-  // TODO: Rust — Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
+  // TODO: Rust - Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
   if (masterPassword.length < 12) {
     throw new Error("Master password must be at least 12 characters");
   }
@@ -194,7 +194,7 @@ export async function startVaultSetup(
 export async function finishVaultSetup(
   checks: { position: number; word: string }[],
 ): Promise<boolean> {
-  // TODO: Rust — compare the words, write the vault file, zeroize the pending setup
+  // TODO: Rust - compare the words, write the vault file, zeroize the pending setup
   if (pendingSetup === null) return false;
 
   // Exactly 3 different positions, so an empty list can't skip the check.
@@ -243,33 +243,44 @@ export async function changeMasterPassword(
   return true;
 }
 
-export async function verifyRecoverySecret(
-  recoverySecret: string,
-): Promise<boolean> {
-  // TODO: Replace with Rust HKDF-SHA256 Recovery Slot AEAD verification
-  if (!vaultExists) return false;
-  return (
-    normalizeRecoverySecret(recoverySecret) ===
-    normalizeRecoverySecret(mockRecoverySecret)
-  );
+// Recovery also takes two calls, so the 24 words are sent only once.
+// The frontend can drop them before the user picks a new password.
+let isRecoveryPending = false;
+
+export async function startRecovery(words: string[]): Promise<boolean> {
+  // TODO: Rust - HKDF-SHA256(BIP-39 entropy) → Recovery Key, unwrap the
+  // Vault Key from the Recovery Slot, keep it pending in RAM only
+  if (!vaultExists || words.length !== 24) return false;
+
+  const typed = normalizeRecoverySecret(words.join("-"));
+  isRecoveryPending = typed === normalizeRecoverySecret(mockRecoverySecret);
+  return isRecoveryPending;
 }
 
-export async function recoverVault(
-  recoverySecret: string,
+export async function finishRecovery(
   newMasterPassword: string,
 ): Promise<boolean> {
-  // TODO: Replace with Rust HKDF-SHA256 Recovery Key unwrap + Master Slot re-wrap
-  const validSecret = await verifyRecoverySecret(recoverySecret);
-  if (!validSecret || newMasterPassword.trim().length === 0) return false;
-
+  // TODO: Rust - Argon2id(new password) → re-wrap the pending Vault Key in
+  // the Master Slot, then zeroize. The Recovery Slot stays the same
+  if (!isRecoveryPending) return false;
+  if (newMasterPassword.length < 12) {
+    throw new Error("Master password must be at least 12 characters");
+  }
   mockMasterPassword = newMasterPassword;
+  isRecoveryPending = false;
   isUnlocked = true;
   return true;
+}
+
+export async function cancelRecovery(): Promise<void> {
+  // TODO: Rust - zeroize the pending Vault Key
+  isRecoveryPending = false;
 }
 
 export async function lockVault(): Promise<void> {
   // TODO: Replace with Rust Vault Key zeroization in RAM
   isUnlocked = false;
+  isRecoveryPending = false;
   await clearClipboard();
 }
 
