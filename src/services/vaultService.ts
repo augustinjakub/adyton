@@ -27,7 +27,7 @@ export type AppSettings = {
 };
 
 // DEV: flip to test LockScreen / onboarding flows
-const DEV_START = "no-vault" as "unlocked" | "locked" | "no-vault";
+const DEV_START = "locked" as "unlocked" | "locked" | "no-vault";
 
 let mockDb = updateFlags([...INITIAL_MOCK_VAULT]);
 let clipboardClearTimer: number | undefined;
@@ -179,7 +179,9 @@ export async function getVaultStatus(): Promise<VaultStatus> {
 // the pending setup is lost with the RAM and no half-made vault is left behind.
 let pendingSetup: { masterPassword: string; words: string[] } | null = null;
 
-export async function startVaultSetup(masterPassword: string): Promise<string[]> {
+export async function startVaultSetup(
+  masterPassword: string,
+): Promise<string[]> {
   // TODO: Rust — Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
   if (masterPassword.length < 12) {
     throw new Error("Master password must be at least 12 characters");
