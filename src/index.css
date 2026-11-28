@@ -110,6 +110,7 @@
     line-height: var(--text-ui--line-height);
     color: var(--color-ink-primary);
     background-color: var(--color-surface-base);
+    -webkit-user-select: none; /* macOS WebKit only understands the prefixed version */
     user-select: none;
     cursor: default;
     -webkit-font-smoothing: antialiased;
@@ -126,6 +127,7 @@
 
   input,
   textarea {
+    -webkit-user-select: text;
     user-select: text;
     caret-color: var(--color-accent);
   }
@@ -168,5 +170,20 @@
   }
   .kbd {
     @apply shrink-0 rounded-micro bg-surface-subtle px-1.5 py-0.5 font-mono text-micro text-ink-muted;
+  }
+}
+
+@theme {
+  --animate-fade-in: fade-in 150ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }

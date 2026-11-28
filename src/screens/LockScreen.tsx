@@ -13,7 +13,7 @@ function LockScreen({ onUnlocked }: LockScreenProps) {
   return (
     <div
       data-tauri-drag-region
-      className="h-full  flex flex-col items-center justify-center gap-4 bg-surface-base"
+      className="h-full  flex flex-col items-center justify-center gap-4 bg-surface-base animate-fade-in motion-reduce:animate-none"
     >
       <h1>LockScreen</h1>
       <button type="button" onClick={handleUnlock}>

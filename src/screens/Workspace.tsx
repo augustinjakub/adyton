@@ -9,7 +9,7 @@ type WorkspaceProps = {
 
 function Workspace({ onLocked }: WorkspaceProps) {
   return (
-    <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] ">
+    <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] animate-fade-in motion-reduce:animate-none">
       <TitleBar />
       <NavRail onLock={onLocked} />
       <VaultList />

@@ -174,17 +174,45 @@ export async function getVaultStatus(): Promise<VaultStatus> {
   return { exists: vaultExists, isUnlocked };
 }
 
-export async function createVault(masterPassword: string): Promise<string> {
-  // TODO: Replace with Rust Argon2id + HKDF-SHA256 + SQLite header creation
-  if (masterPassword.trim().length === 0) {
-    throw new Error("Master password cannot be empty");
+// Creating a vault takes two calls, so nothing is saved until the user has
+// proven they wrote the recovery phrase down. If the app crashes in between,
+// the pending setup is lost with the RAM and no half-made vault is left behind.
+let pendingSetup: { masterPassword: string; words: string[] } | null = null;
+
+export async function startVaultSetup(masterPassword: string): Promise<string[]> {
+  // TODO: Rust — Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
+  if (masterPassword.length < 12) {
+    throw new Error("Master password must be at least 12 characters");
   }
+  const words = generateRecoverySecret().split("-");
+  pendingSetup = { masterPassword, words };
+  return words;
+}
+
+export async function finishVaultSetup(
+  checks: { position: number; word: string }[],
+): Promise<boolean> {
+  // TODO: Rust — compare the words, write the vault file, zeroize the pending setup
+  if (pendingSetup === null) return false;
+
+  // Exactly 3 different positions, so an empty list can't skip the check.
+  const positions = new Set(checks.map((check) => check.position));
+  if (checks.length !== 3 || positions.size !== 3) return false;
+
+  const words = pendingSetup.words;
+  const allCorrect = checks.every(
+    (check) => check.word.trim().toLowerCase() === words[check.position],
+  );
+  if (!allCorrect) return false;
+
+  // Only now does the vault exist.
   vaultExists = true;
   isUnlocked = true;
-  mockMasterPassword = masterPassword;
+  mockMasterPassword = pendingSetup.masterPassword;
+  mockRecoverySecret = words.join("-");
   mockDb = [];
-  mockRecoverySecret = generateRecoverySecret();
-  return mockRecoverySecret;
+  pendingSetup = null;
+  return true;
 }
 
 export async function unlockVault(masterPassword: string): Promise<boolean> {
