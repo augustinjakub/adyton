@@ -14,7 +14,10 @@ import NavRailItem from "./NavRailItem";
 import { lockVault } from "../services/vaultService";
 
 type NavRailProps = {
+  activeView: ActiveView;
+  onSelectView: (view: ActiveView) => void;
   onLock: () => void;
+  hasAuditIssues: boolean;
 };
 
 const NAV_TABS: {
@@ -28,7 +31,7 @@ const NAV_TABS: {
   { id: "trash", label: "Trash", Icon: TrashIcon },
 ];
 
-function NavRail({ onLock }: NavRailProps) {
+function NavRail({ activeView, onSelectView, onLock, hasAuditIssues}: NavRailProps) {
   async function handleLock() {
     await lockVault();
     onLock();
@@ -45,12 +48,17 @@ function NavRail({ onLock }: NavRailProps) {
         />
         <div className="mt-1 h-px w-4 bg-border-hairline" />
         {NAV_TABS.map(({ id, label, Icon }) => {
+          const isSelected = activeView === id;
           return (
             <NavRailItem
               key={id}
-              icon={<Icon size={22} weight="light" />}
+              icon={
+                <Icon size={22} weight={isSelected ? "duotone" : "light"} />
+              }
+              isSelected={isSelected}
               label={label}
-              onClick={() => {}}
+              onClick={() => onSelectView(id)}
+              hasAlert={id==="audit" && hasAuditIssues}
             />
           );
         })}

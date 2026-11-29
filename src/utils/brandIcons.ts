@@ -22,6 +22,10 @@ import {
   siTailscale,
   siTwitch,
   siVercel,
+  siAllegro,
+  siInstagram,
+  siNetflix,
+  siStrava,
   type SimpleIcon,
 } from "simple-icons";
 
@@ -51,4 +55,8 @@ export const BRAND_ICONS: Record<string, SimpleIcon> = {
   "tailscale.com": siTailscale,
   "twitch.tv": siTwitch,
   "vercel.com": siVercel,
+  "allegro.pl": siAllegro,
+  "instagram.com": siInstagram,
+  "netflix.com": siNetflix,
+  "strava.com": siStrava,
 };

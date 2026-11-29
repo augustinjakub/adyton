@@ -2,8 +2,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ActiveView, VaultSortBy } from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
 
-export type VaultFilterMode = "all" | "favorites" | "weak" | "reused";
-
 export const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPod|iPhone|iPad/.test(navigator.userAgent);
@@ -30,17 +28,12 @@ export function filterItemsForView(
 export function sortItemsForView(
   items: VaultItemSummary[],
   view: ActiveView,
-  sortAsc = true,
-  sortBy: VaultSortBy = "title",
+  sortBy: VaultSortBy,
 ): VaultItemSummary[] {
   return [...items].sort((a, b) => {
     if (view === "trash") return (b.deletedAt ?? 0) - (a.deletedAt ?? 0);
-    if (sortBy === "title") {
-      const diff = a.title.localeCompare(b.title);
-      return sortAsc ? diff : -diff;
-    } else {
-      return sortAsc ? b.updatedAt - a.updatedAt : a.updatedAt - b.updatedAt;
-    }
+    if (sortBy === "updated") return b.updatedAt - a.updatedAt;
+    return a.title.localeCompare(b.title);
   });
 }
 
