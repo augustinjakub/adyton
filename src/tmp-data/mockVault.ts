@@ -1,4 +1,4 @@
-import type { VaultItemDetail } from "../types/vault";
+import type { VaultRecord } from "../types/vault";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
@@ -11,7 +11,7 @@ function item(
   website: string,
   notes = "",
   opts: { fav?: boolean; daysAgo?: number; deletedDaysAgo?: number } = {},
-): VaultItemDetail {
+): VaultRecord {
   const days = opts.daysAgo ?? 5;
   return {
     id,
@@ -29,140 +29,195 @@ function item(
   };
 }
 
-export const INITIAL_MOCK_VAULT: VaultItemDetail[] = [
+export const INITIAL_MOCK_VAULT: VaultRecord[] = [
+  // --- Work & dev (strong, unique) ---
   item(
     "1",
-    "Google Account",
-    "robert.lewandowski@gmail.com",
-    "k9#mP2$vL8@qR4!xW7",
-    "https://accounts.google.com",
-    "Primary personal email & recovery keys",
-    { fav: true, daysAgo: 2 },
-  ),
-  item(
-    "2",
-    "Apple ID",
-    "r.lewandowski@icloud.com",
-    "nT5!zQ9#bX3@wF6&jH",
-    "https://appleid.apple.com",
-    "iPhone & MacBook Air sync",
-    { fav: true, daysAgo: 4 },
-  ),
-  item(
-    "3",
-    "Chicago Fire Player Portal",
-    "r.lewandowski@chicagofirefc.com",
-    "cF9#mK4!pL2@vN8$zQ",
-    "https://portal.chicagofirefc.com",
-    "MLS schedule, recovery & medical telemetry",
+    "NVIDIA SSO",
+    "jhuang@nvidia.com",
+    "Bw7$kR2#tensor!Lp9@qX4",
+    "https://login.nvidia.com",
+    "Hardware key required. Keynote decks live on the internal drive",
     { fav: true, daysAgo: 1 },
   ),
   item(
-    "4",
-    "mBank Polska",
-    "48291044",
-    "pW7@xM3#qB9!kD5$rT",
-    "https://online.mbank.pl",
-    "Hardware token + biometric approval enabled",
-    { fav: true, daysAgo: 6 },
-  ),
-  item(
-    "5",
+    "2",
     "GitHub",
-    "rl9-dev",
-    "vR4$tG8#nK2!mY6@wP",
+    "jensen-huang",
+    "gH3!vN8#cuda@mQ5$zT1",
     "https://github.com",
-    "YubiKey 5C NFC 2FA required",
-    { fav: false, daysAgo: 9 },
-  ),
-  item(
-    "6",
-    "Instagram",
-    "@_rl9",
-    "hJ6!qW2#zP9@cM4$xL",
-    "https://www.instagram.com",
-    "Managed with media agency",
+    "YubiKey 2FA. Still owns a fork of cuda-samples from 2007",
     { fav: true, daysAgo: 3 },
   ),
   item(
-    "7",
-    "Netflix",
-    "robert.lewandowski@gmail.com",
-    "Lewy1988!", // weak + reused
-    "https://www.netflix.com",
-    "Family Ultra HD plan",
-    { fav: false, daysAgo: 14 },
+    "3",
+    "Cloudflare",
+    "jensen.huang.gpu@gmail.com",
+    "cF6@xP9#wL2!kR7$nB4",
+    "https://dash.cloudflare.com",
+    "DNS for the leatherjacket.dev side project",
+    { daysAgo: 6 },
   ),
   item(
-    "8",
-    "Spotify",
-    "robert.lewandowski@gmail.com",
-    "Lewy1988!", // weak + reused
-    "https://accounts.spotify.com",
-    "Matchday warmup playlists",
-    { fav: false, daysAgo: 18 },
+    "4",
+    "Claude",
+    "jhuang@nvidia.com",
+    "aN4#qW8!zH2@vK6$mS9",
+    "https://claude.ai",
+    "Max plan. Writes the keynote jokes, runs on our GPUs",
+    { fav: true, daysAgo: 2 },
   ),
+  item(
+    "5",
+    "PyTorch Forums",
+    "jensenh",
+    "pT9!rX3#mV7@kQ2$wL5",
+    "https://discuss.pytorch.org",
+    "",
+    { daysAgo: 20 },
+  ),
+
+  // --- ML side accounts (strong, but the SAME password = reused) ---
+  item(
+    "6",
+    "Hugging Face",
+    "jensenh",
+    "TheMoreYouBuy2024!", // reused
+    "https://huggingface.co",
+    "Hosts the leather-jacket-diffusion model",
+    { daysAgo: 12 },
+  ),
+
   item(
     "9",
-    "Allegro",
-    "robert.lewandowski@gmail.com",
-    "Lewy1988!", // weak + reused
-    "https://allegro.pl",
-    "Smart! annual subscription",
-    { fav: false, daysAgo: 25 },
+    "Google Account",
+    "jensen.huang.gpu@gmail.com",
+    "gO5$kM8#pR2!xV6@nT3",
+    "https://accounts.google.com",
+    "Recovery email for everything",
+    { fav: true, daysAgo: 4 },
   ),
   item(
     "10",
-    "Strava",
-    "robert.lewandowski@gmail.com",
-    "fN3@kL7#pQ2!vX9$mB",
-    "https://www.strava.com",
-    "Off-season cycling & Zone 2 runs",
-    { fav: false, daysAgo: 7 },
+    "Apple ID",
+    "jensen.huang@icloud.com",
+    "iC7!wB3#zN9@qL5$hK2",
+    "https://appleid.apple.com",
+    "",
+    { daysAgo: 9 },
   ),
   item(
     "11",
-    "PZPN Łączy Nas Piłka",
-    "r.lewandowski@pzpn.pl",
-    "bZ8$wR3#tM6!qK4@pN",
-    "https://www.laczynaspilka.pl",
-    "National team call-ups & logistics",
-    { fav: false, daysAgo: 11 },
+    "X",
+    "@nvidia_jensen",
+    "cuda1993", // weak (founding year)
+    "https://x.com",
+    "The comms team posts for me",
+    { daysAgo: 22 },
   ),
   item(
     "12",
-    "Amazon",
-    "robert.lewandowski@gmail.com",
-    "gX2#nV5!mQ8@kR4$wT",
-    "https://www.amazon.com",
-    "US shipping address for Chicago",
-    { fav: false, daysAgo: 8 },
+    "Tesla",
+    "jensen.huang.gpu@gmail.com",
+    "tS4@vR8#kM2!pX6$wN9",
+    "https://www.tesla.com",
+    "FSD runs on our chips. Mostly.",
+    { daysAgo: 10 },
   ),
   item(
     "13",
-    "Steam",
-    "lewy_striker9",
-    "barca2022", // weak
-    "https://store.steampowered.com",
-    "Old gaming account",
-    { fav: false, daysAgo: 40 },
+    "United MileagePlus",
+    "JH1963",
+    "uA2#mP7!xK4@vR9$zL6",
+    "https://www.united.com",
+    "Taipei every quarter. Aisle seat",
+    { daysAgo: 8 },
   ),
+
+  // --- Streaming & food (weak AND reused) ---
   item(
     "14",
-    "FC Barcelona Socios Portal",
-    "r.lewandowski@fcbarcelona.cat",
-    "qM7!zL4#wP9@xK2$vN",
-    "https://socios.fcbarcelona.com",
-    "Archived after summer 2026 transfer",
-    { fav: false, daysAgo: 60, deletedDaysAgo: 12 },
+    "Netflix",
+    "jensen.huang.gpu@gmail.com",
+    "jacket123", // weak + reused
+    "https://www.netflix.com",
+    "Shared with the whole family",
+    { daysAgo: 35 },
   ),
   item(
     "15",
-    "UEFA Players Hub",
-    "robert.lewandowski@gmail.com",
-    "12345678", // weak + deleted
-    "https://www.uefa.com",
-    "Old tournament accreditation login",
-    { fav: false, daysAgo: 90, deletedDaysAgo: 4 },
+    "Spotify",
+    "jensen.huang.gpu@gmail.com",
+    "jacket123", // weak + reused
+    "https://accounts.spotify.com",
+    "Keynote walk-on playlist",
+    { daysAgo: 40 },
+  ),
+  item(
+    "16",
+    "Uber Eats",
+    "jensen.huang.gpu@gmail.com",
+    "jacket123", // weak + reused
+    "https://www.ubereats.com",
+    "",
+    { daysAgo: 18 },
+  ),
+
+  item(
+    "18",
+    "TSMC Customer Portal",
+    "jhuang@nvidia.com",
+    "tW8$nQ3#kP7!vM2@xR5",
+    "https://online.tsmc.com",
+    "Wafer allocation. Call before changing orders",
+    { daysAgo: 7 },
+  ),
+
+  item(
+    "20",
+    "Leather Jacket Tailor",
+    "jensen.huang.gpu@gmail.com",
+    "Moto-Black-x12",
+    "https://jackets.example.com",
+    "Same black jacket, twelve copies",
+    { daysAgo: 50 },
+  ),
+
+  // --- Trash ---
+  item(
+    "22",
+    "Intel Developer Zone",
+    "jensen.huang.gpu@gmail.com",
+    "123456", // weak + deleted
+    "https://www.intel.com",
+    "Why do I even have this",
+    { daysAgo: 200, deletedDaysAgo: 3 },
+  ),
+  item(
+    "23",
+    "Oregon State Alumni",
+    "jhuang@alumni.oregonstate.edu",
+    "beavers84", // weak + deleted
+    "https://osualum.com",
+    "",
+    { daysAgo: 300, deletedDaysAgo: 10 },
+  ),
+  item(
+    "24",
+    "Kubernetes Slack",
+    "jensenh",
+    "kS6#pV2!mX9@wQ4$rL7",
+    "https://kubernetes.slack.com",
+    "Left the channel",
+    { daysAgo: 60, deletedDaysAgo: 1 },
+  ),
+  item(
+    "25",
+    "Tinder",
+    "jensen.huang.gpu@gmail.com",
+    "swiperight", // weak + deleted
+    "https://tinder.com",
+    "What have I done. -$600bn",
+    { daysAgo: 45, deletedDaysAgo: 2 },
   ),
 ];

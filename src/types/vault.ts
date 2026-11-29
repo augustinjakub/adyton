@@ -15,11 +15,22 @@ export type ReusedSibling = {
   title: string;
 };
 
-export type VaultItemDetail = VaultItemSummary & {
+export type VaultRecord = VaultItemSummary & {
   password: string;
   notes: string;
   createdAt: number;
-  reusedWith?: ReusedSibling[];
+};
+
+export type StrengthSummary = {
+  score: 1 | 2 | 3 | 4;
+  label: "Weak" | "Fair" | "Good" | "Strong";
+};
+
+export type VaultItemDetail = VaultItemSummary & {
+  notes: string;
+  createdAt: number;
+  strength: StrengthSummary | null; // null = the item has no password
+  reusedWith: ReusedSibling[];
 };
 
 export type VaultItemInput = {

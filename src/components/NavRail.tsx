@@ -31,14 +31,22 @@ const NAV_TABS: {
   { id: "trash", label: "Trash", Icon: TrashIcon },
 ];
 
-function NavRail({ activeView, onSelectView, onLock, hasAuditIssues}: NavRailProps) {
+function NavRail({
+  activeView,
+  onSelectView,
+  onLock,
+  hasAuditIssues,
+}: NavRailProps) {
   async function handleLock() {
     await lockVault();
     onLock();
   }
 
   return (
-    <nav className="flex flex-col h-full items-center justify-between bg-surface-chrome py-3">
+    <nav
+      data-tauri-drag-region
+      className="flex flex-col h-full items-center justify-between bg-surface-chrome py-3"
+    >
       <div className="flex flex-col items-center gap-2">
         <NavRailItem
           variant="add"
@@ -58,7 +66,7 @@ function NavRail({ activeView, onSelectView, onLock, hasAuditIssues}: NavRailPro
               isSelected={isSelected}
               label={label}
               onClick={() => onSelectView(id)}
-              hasAlert={id==="audit" && hasAuditIssues}
+              hasAlert={id === "audit" && hasAuditIssues}
             />
           );
         })}

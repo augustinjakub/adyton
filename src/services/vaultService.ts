@@ -1,8 +1,10 @@
 import { INITIAL_MOCK_VAULT } from "../tmp-data/mockVault";
 import type {
+  StrengthSummary,
   VaultItemDetail,
   VaultItemInput,
   VaultItemSummary,
+  VaultRecord,
 } from "../types/vault";
 import {
   evaluatePasswordStrength,
@@ -27,7 +29,7 @@ export type AppSettings = {
 };
 
 // DEV: flip to test LockScreen / onboarding flows
-const DEV_START = "locked" as "unlocked" | "locked" | "no-vault";
+const DEV_START = "unlocked" as "unlocked" | "locked" | "no-vault";
 
 let mockDb = updateFlags([...INITIAL_MOCK_VAULT]);
 let clipboardClearTimer: number | undefined;
@@ -49,7 +51,7 @@ function generateRecoverySecret(): string {
   return generateRecoveryWords(24);
 }
 
-function updateFlags(items: VaultItemDetail[]): VaultItemDetail[] {
+function updateFlags(items: VaultRecord[]): VaultRecord[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     if (item.deletedAt === null && item.password) {
@@ -67,7 +69,7 @@ function updateFlags(items: VaultItemDetail[]): VaultItemDetail[] {
   }));
 }
 
-function toSummary(item: VaultItemDetail): VaultItemSummary {
+function toSummary(item: VaultRecord): VaultItemSummary {
   return {
     id: item.id,
     title: item.title,
@@ -104,7 +106,33 @@ export async function getVaultItemDetail(
           )
           .map((other) => ({ id: other.id, title: other.title }))
       : [];
-  return { ...item, reusedWith };
+
+  // Only score and label: the entropy bits would hint at the length
+  let strength: StrengthSummary | null = null;
+  if (item.password) {
+    const result = evaluatePasswordStrength(item.password);
+    strength = { score: result.score, label: result.label };
+  }
+
+  //* Allow-list: every field is named, so the password can't slip through
+  // TODO: Rust - decrypt this one record, return everything except the password
+  return {
+    ...toSummary(item),
+    notes: item.notes,
+    createdAt: item.createdAt,
+    strength,
+    reusedWith,
+  };
+}
+
+// The only way a plaintext password reaches the frontend: the user pressed
+// the eye (later also Edit). Copying never needs it (copyItemSecret).
+export async function revealItemPassword(id: string): Promise<string> {
+  assertUnlocked();
+  // TODO: Rust - decrypt only this record and return only its password
+  const item = mockDb.find((entry) => entry.id === id);
+  if (!item) throw new Error("Item not found");
+  return item.password;
 }
 
 export async function createVaultItem(
@@ -112,7 +140,7 @@ export async function createVaultItem(
 ): Promise<VaultItemSummary> {
   assertUnlocked();
   const now = Date.now();
-  const created: VaultItemDetail = {
+  const created: VaultRecord = {
     ...input,
     id: crypto.randomUUID(),
     isReused: false,

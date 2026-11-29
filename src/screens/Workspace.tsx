@@ -2,7 +2,7 @@ import { useState } from "react";
 import TitleBar from "../components/TitleBar";
 import NavRail from "../components/NavRail";
 import VaultList from "../components/VaultList";
-import ItemInspector from "../components/ItemInspector";
+import ItemInspector from "../components/inspector/ItemInspector";
 import type { ActiveView, VaultSortBy } from "../types/navigation";
 import useVault from "../hooks/useVault";
 import { filterItemsForView, sortItemsForView } from "../utils/vaultHelpers";
@@ -16,7 +16,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<VaultSortBy>("title");
 
-  const { items } = useVault();
+  const { items, refresh } = useVault();
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);
@@ -26,6 +26,11 @@ function Workspace({ onLocked }: WorkspaceProps) {
   function handleSelectView(view: ActiveView) {
     setActiveView(view);
     setSelectedId(null);
+  }
+
+  function handleItemRemoved(){
+    setSelectedId(null)
+    refresh()
   }
 
   return (
@@ -45,7 +50,12 @@ function Workspace({ onLocked }: WorkspaceProps) {
         sortBy={sortBy}
         onSortChange={setSortBy}
       />
-      <ItemInspector />
+      <ItemInspector 
+      selectedId={selectedId}
+      onItemsChanged={refresh} 
+      onItemRemoved={handleItemRemoved}
+      />
+
     </div>
   );
 }
