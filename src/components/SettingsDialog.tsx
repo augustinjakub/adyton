@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import type { AppSettings } from "../services/vaultService";
 import SegmentedControl from "./SegmentedControl";
+import MasterPasswordSection from "./MasterPasswordSection";
 
 type SettingsDialogProps = {
   settings: AppSettings;
@@ -90,6 +91,9 @@ function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
                 onChange({ clipboardClearSeconds: Number(value) })
               }
             />
+          </section>
+          <section className="py-4">
+            <MasterPasswordSection />
           </section>
         </div>
       </div>

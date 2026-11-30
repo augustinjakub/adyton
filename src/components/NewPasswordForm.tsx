@@ -6,6 +6,7 @@ import { evaluatePasswordStrength } from "../utils/passwordStrength";
 const MIN_LENGTH = 12;
 
 type NewPasswordFormProps = {
+  label?: string;
   submitLabel: string;
   onBack: () => void;
   // The parent decides what happens with the password (create vault, recover…)
@@ -13,6 +14,7 @@ type NewPasswordFormProps = {
 };
 
 function NewPasswordForm({
+  label = "Master password",
   submitLabel,
   onBack,
   onSubmit,
@@ -55,7 +57,7 @@ function NewPasswordForm({
   return (
     <form onSubmit={handleSubmit} className="mt-3.5 flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
-        <span className="text-label text-ink-muted">Master password</span>
+        <span className="text-label text-ink-muted">{label}</span>
         <input
           type={inputType}
           value={password}

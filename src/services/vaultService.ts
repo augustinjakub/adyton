@@ -256,20 +256,37 @@ export async function unlockVault(masterPassword: string): Promise<boolean> {
   return valid;
 }
 
-export async function changeMasterPassword(
+// Changing the password takes two calls, like recovery: the current password
+// is sent once, so the frontend can drop it before the user types the new one
+let isPasswordChangePending = false;
+
+export async function startPasswordChange(
   currentPassword: string,
+): Promise<boolean> {
+  assertUnlocked();
+  // TODO: Rust - Argon2id(current password) and try to open the Master Slot.
+  // Only if that works may finish_password_change run
+  isPasswordChangePending = currentPassword === mockMasterPassword;
+  return isPasswordChangePending;
+}
+
+export async function finishPasswordChange(
   newPassword: string,
 ): Promise<boolean> {
   assertUnlocked();
-  // TODO: Replace with Rust Argon2id verification + Master Slot re-wrap (Recovery Secret stays unchanged)
-  if (currentPassword.trim().length === 0 || newPassword.trim().length === 0) {
-    return false;
-  }
-  if (mockMasterPassword !== null && currentPassword !== mockMasterPassword) {
-    return false;
+  // TODO: Rust - new salt, Argon2id(new password) → re-wrap the Vault Key in
+  // the Master Slot. No entry is re-encrypted, the Recovery Slot stays the same
+  if (!isPasswordChangePending) return false;
+  if (newPassword.length < 12) {
+    throw new Error("Master password must be at least 12 characters");
   }
   mockMasterPassword = newPassword;
+  isPasswordChangePending = false;
   return true;
+}
+
+export async function cancelPasswordChange(): Promise<void> {
+  isPasswordChangePending = false;
 }
 
 // Recovery also takes two calls, so the 24 words are sent only once.
@@ -310,6 +327,7 @@ export async function lockVault(): Promise<void> {
   // TODO: Replace with Rust Vault Key zeroization in RAM
   isUnlocked = false;
   isRecoveryPending = false;
+  isPasswordChangePending = false;
   await clearClipboard();
 }
 
