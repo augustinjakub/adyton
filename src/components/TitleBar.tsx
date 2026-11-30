@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { formatShortcut } from "../utils/vaultHelpers";
+import WindowControls from "./WindowControls";
 
 function TitleBar() {
   return (
@@ -18,6 +19,7 @@ function TitleBar() {
         </span>
         <kbd className="kbd">{formatShortcut("K")}</kbd>
       </button>
+      <WindowControls />
     </header>
   );
 }

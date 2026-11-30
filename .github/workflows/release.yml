@@ -1,0 +1,67 @@
+name: Release
+
+# Started by hand: Actions → Release → Run workflow.
+# Builds the installers and puts them in a draft release that you check and publish.
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    permissions:
+      contents: write # needed to create the release and upload the installers
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest # Apple Silicon Macs
+            args: --target aarch64-apple-darwin
+          - platform: macos-latest # Intel Macs
+            args: --target x86_64-apple-darwin
+          - platform: windows-latest
+            args: ""
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # A Mac runner needs both targets so it can also build the Intel version
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__ # __VERSION__ = the version in tauri.conf.json
+          releaseName: Adyton v__VERSION__ (UI preview)
+          releaseDraft: true
+          prerelease: true
+          args: ${{ matrix.args }}
+          releaseBody: |
+            A preview of the user interface for testing. The backend is still a mock: nothing is encrypted or saved, and everything resets when you close the app. Please don't enter real passwords.
+
+            The app opens a locked demo vault filled with sample logins. Unlock it with the demo password `leatherJACKET`.
+
+            **Which file to download**
+            - Mac with Apple Silicon (M1 or newer): the file ending in `aarch64.dmg`
+            - Mac with Intel: the file ending in `x64.dmg`
+            - Windows: the file ending in `x64-setup.exe`
+            - Linux: the `.AppImage`, `.deb` or `.rpm` file
+
+            **First launch** (the app isn't signed with a developer certificate yet)
+            - macOS: drag Adyton to Applications and open it. When macOS says it can't verify the app, click Done, then go to System Settings → Privacy & Security and click "Open Anyway".
+            - Windows: when "Windows protected your PC" appears, click "More info", then "Run anyway".

@@ -1,0 +1,55 @@
+<!-- Source for every app icon. After changing it, run:
+     bun run tauri icon src-tauri/icons/app-icon.svg
+     Same geometry as src/components/AdytonMark.tsx, but bigger dots (r 1.2)
+     so they don't blur at 16–32 px (Windows taskbar, Linux panel). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Tile on Apple's icon grid: 824 px with 100 px of space on every side -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#101010" />
+
+  <!-- Mark: 36 × 22 units → 680 px wide (scale 680 / 36), centred on 512, 512 -->
+  <g fill="#ffffff" transform="translate(172 304.22) scale(18.8889)">
+    <!-- Colonnade: top and bottom rows -->
+    <circle cx="3" cy="2.25" r="1.2" />
+    <circle cx="6.75" cy="2.25" r="1.2" />
+    <circle cx="10.5" cy="2.25" r="1.2" />
+    <circle cx="14.25" cy="2.25" r="1.2" />
+    <circle cx="18" cy="2.25" r="1.2" />
+    <circle cx="21.75" cy="2.25" r="1.2" />
+    <circle cx="25.5" cy="2.25" r="1.2" />
+    <circle cx="29.25" cy="2.25" r="1.2" />
+    <circle cx="33" cy="2.25" r="1.2" />
+    <circle cx="3" cy="19.75" r="1.2" />
+    <circle cx="6.75" cy="19.75" r="1.2" />
+    <circle cx="10.5" cy="19.75" r="1.2" />
+    <circle cx="14.25" cy="19.75" r="1.2" />
+    <circle cx="18" cy="19.75" r="1.2" />
+    <circle cx="21.75" cy="19.75" r="1.2" />
+    <circle cx="25.5" cy="19.75" r="1.2" />
+    <circle cx="29.25" cy="19.75" r="1.2" />
+    <circle cx="33" cy="19.75" r="1.2" />
+
+    <!-- Colonnade: left and right sides -->
+    <circle cx="3" cy="6.625" r="1.2" />
+    <circle cx="3" cy="11" r="1.2" />
+    <circle cx="3" cy="15.375" r="1.2" />
+    <circle cx="33" cy="6.625" r="1.2" />
+    <circle cx="33" cy="11" r="1.2" />
+    <circle cx="33" cy="15.375" r="1.2" />
+
+    <!-- Entrance columns -->
+    <circle cx="27.75" cy="9.25" r="1.2" />
+    <circle cx="27.75" cy="12.75" r="1.2" />
+
+    <!-- The adyton (innermost room) -->
+    <rect x="8.5" y="6.75" width="4" height="8.5" opacity="0.3" />
+
+    <!-- Temple walls -->
+    <rect x="7" y="5.25" width="21.5" height="1.5" />
+    <rect x="7" y="15.25" width="21.5" height="1.5" />
+    <rect x="7" y="6.75" width="1.5" height="8.5" />
+    <rect x="12.5" y="6.75" width="1.4" height="2.75" />
+    <rect x="12.5" y="12.5" width="1.4" height="2.75" />
+    <rect x="23.5" y="6.75" width="1.4" height="2.75" />
+    <rect x="23.5" y="12.5" width="1.4" height="2.75" />
+  </g>
+</svg>

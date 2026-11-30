@@ -3,6 +3,7 @@ import WelcomeStep from "./onboarding/WelcomeStep";
 import PasswordStep from "./onboarding/PasswordStep";
 import PhraseStep from "./onboarding/PhraseStep";
 import VerifyStep from "./onboarding/VerifyStep";
+import WindowControls from "../components/WindowControls";
 
 type OnboardingProps = {
   onCreated: () => void;
@@ -44,8 +45,9 @@ function Onboarding({ onCreated }: OnboardingProps) {
   return (
     <div
       data-tauri-drag-region
-      className="flex h-full items-center justify-center px-8"
+      className="relative flex h-full items-center justify-center px-8"
     >
+      <WindowControls />
       {content}
     </div>
   );

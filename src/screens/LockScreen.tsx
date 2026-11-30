@@ -3,6 +3,7 @@ import UnlockStep from "./lock/UnlockStep";
 import RecoveryWordsStep from "./lock/RecoveryWordsStep";
 import { cancelRecovery } from "../services/vaultService";
 import NewPasswordStep from "./lock/NewPasswordStep";
+import WindowControls from "../components/WindowControls";
 
 type LockScreenProps = {
   onUnlocked: () => void;
@@ -43,8 +44,9 @@ function LockScreen({ onUnlocked }: LockScreenProps) {
   return (
     <div
       data-tauri-drag-region
-      className="flex h-full items-center justify-center bg-surface-base px-8 pb-[10vh]"
+      className="relative flex h-full items-center justify-center bg-surface-base px-8 pb-[10vh]"
     >
+      <WindowControls />
       {content}
     </div>
   );
