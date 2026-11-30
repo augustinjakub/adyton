@@ -61,6 +61,9 @@ function ItemForm({
   const [fields, setFields] = useState(() => getInitialFields(detail));
   // The plaintext password lives only here, and only while the form is open
   const [password, setPassword] = useState("");
+  // Edit: Save waits for the real password, or it would save "" over it.
+  // A new item has nothing to load
+  const [isPasswordLoaded, setIsPasswordLoaded] = useState(detail === null);
 
   // Edit: fill the password field once, when the form opens
   useEffect(() => {
@@ -71,16 +74,15 @@ function ItemForm({
       let next: string;
       if (withNewPassword) {
         // "Generate new": the old password is never decrypted for the webview
-        next = await generatePassword({
-          kind: "passphrase",
-          wordCount: 4,
-          includeExtras: true,
-        });
+        next = await generatePassword(4);
       } else {
         // Edit: decrypt this one password, because the user pressed Edit
         next = await revealItemPassword(id);
       }
-      if (!ignore) setPassword(next);
+      if (!ignore) {
+        setPassword(next);
+        setIsPasswordLoaded(true);
+      }
     }
     loadPassword(detail.id);
 
@@ -92,7 +94,7 @@ function ItemForm({
   const [isSaving, setIsSaving] = useState(false);
 
   const isNew = detail === null;
-  const canSave = fields.title.trim() !== "" && !isSaving;
+  const canSave = fields.title.trim() !== "" && isPasswordLoaded && !isSaving;
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -113,8 +115,8 @@ function ItemForm({
     setIsSaving(true);
     try {
       if (detail === null) {
-        const created = await createVaultItem(input);
-        onSaved(created.id);
+        const newId = await createVaultItem(input);
+        onSaved(newId);
       } else {
         await updateVaultItem(detail.id, input);
         onSaved(detail.id);

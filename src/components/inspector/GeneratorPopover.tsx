@@ -18,12 +18,7 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
   useEffect(() => {
     let ignore = false;
     async function generate() {
-      // Extras on: a digit and a symbol pass most sites' password rules
-      const result = await generatePassword({
-        kind: "passphrase",
-        wordCount,
-        includeExtras: true,
-      });
+      const result = await generatePassword(wordCount);
       // Dragging the slider asks many times; only the newest answer counts
       if (!ignore) setPreview(result);
     }
@@ -50,7 +45,10 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
         className="absolute top-full right-0 z-30 mt-2 w-80 rounded-sharp border border-border-hairline bg-surface-elevated p-3 shadow-overlay"
       >
         <div className="flex items-start gap-2">
-          <p aria-live="polite" className="min-h-6 flex-1 font-mono leading-6 break-all">
+          <p
+            aria-live="polite"
+            className="min-h-6 flex-1 font-mono leading-6 break-all"
+          >
             <HighlightedPassword password={preview} />
           </p>
           <button

@@ -1,73 +1,54 @@
-import { INITIAL_MOCK_VAULT } from "../tmp-data/mockVault";
+import { INITIAL_MOCK_VAULT, type VaultRecord } from "../tmp-data/mockVault";
 import type {
-  StrengthSummary,
+  AppSettings,
   VaultItemDetail,
   VaultItemInput,
   VaultItemSummary,
-  VaultRecord,
+  VaultStatus,
 } from "../types/vault";
 import {
   evaluatePasswordStrength,
   generatePassphrase,
-  generateRandomPassword,
 } from "../utils/passwordStrength";
 
-import { normalizeRecoverySecret, generateRecoveryWords } from "../utils/bip39";
-
-export type VaultStatus = {
-  exists: boolean;
-  isUnlocked: boolean;
-};
-
-export type GeneratorOptions =
-  | { kind: "passphrase"; wordCount: number; includeExtras: boolean }
-  | { kind: "random"; length: number; includeSpecial: boolean };
-
-export type AppSettings = {
-  autoLockMinutes: number; // 0 = never
-  clipboardClearSeconds: number;
-};
+import { generateRecoveryWords } from "../utils/bip39";
 
 // DEV: flip to test LockScreen / onboarding flows
-const DEV_START = "unlocked" as "unlocked" | "locked" | "no-vault";
+const DEV_START = "locked" as "unlocked" | "locked" | "no-vault";
 
-let mockDb = updateFlags([...INITIAL_MOCK_VAULT]);
+let mockDb = [...INITIAL_MOCK_VAULT];
 let clipboardClearTimer: number | undefined;
 let isUnlocked = DEV_START === "unlocked";
 let vaultExists = DEV_START !== "no-vault";
-let mockMasterPassword: null | string = "Adyton";
+let mockMasterPassword = "leatherJACKET";
 let mockSettings: AppSettings = {
   autoLockMinutes: 5,
   clipboardClearSeconds: 30,
 };
-let mockRecoverySecret =
-  "royal-negative-napkin-crystal-action-sport-broccoli-frown-swear-pistol-tooth-unaware-spawn-tennis-plug-rule-leg-agent-pumpkin-aim-surge-injury-pelican-random";
+let mockRecoveryWords =
+  "royal negative napkin crystal action sport broccoli frown swear pistol tooth unaware spawn tennis plug rule leg agent pumpkin aim surge injury pelican random".split(
+    " ",
+  );
 
 function assertUnlocked(): void {
   if (!isUnlocked) throw new Error("Vault is locked");
 }
 
-function generateRecoverySecret(): string {
-  return generateRecoveryWords(24);
+// Other items (not in Trash) with the same password. Computed on every read,
+// never stored, so no change to the vault can forget to update it
+function findReusedWith(item: VaultRecord): VaultRecord[] {
+  if (item.deletedAt !== null || item.password === "") return [];
+  return mockDb.filter(
+    (other) =>
+      other.id !== item.id &&
+      other.deletedAt === null &&
+      other.password === item.password,
+  );
 }
 
-function updateFlags(items: VaultRecord[]): VaultRecord[] {
-  const counts = new Map<string, number>();
-  for (const item of items) {
-    if (item.deletedAt === null && item.password) {
-      counts.set(item.password, (counts.get(item.password) ?? 0) + 1);
-    }
-  }
-
-  return items.map((item) => ({
-    ...item,
-    isReused:
-      item.deletedAt === null &&
-      Boolean(item.password) &&
-      (counts.get(item.password) ?? 0) > 1,
-    isWeak:
-      Boolean(item.password) && evaluatePasswordStrength(item.password).isWeak,
-  }));
+// An empty password isn't weak, it's missing
+function isWeakPassword(password: string): boolean {
+  return password !== "" && evaluatePasswordStrength(password).score <= 2;
 }
 
 function toSummary(item: VaultRecord): VaultItemSummary {
@@ -77,8 +58,8 @@ function toSummary(item: VaultRecord): VaultItemSummary {
     username: item.username,
     website: item.website,
     isFavorite: item.isFavorite,
-    isReused: item.isReused,
-    isWeak: item.isWeak,
+    isReused: findReusedWith(item).length > 0,
+    isWeak: isWeakPassword(item.password),
     updatedAt: item.updatedAt,
     deletedAt: item.deletedAt,
   };
@@ -96,24 +77,14 @@ export async function getVaultItemDetail(
   const item = mockDb.find((entry) => entry.id === id);
   if (!item) return null;
 
-  const reusedWith =
-    item.deletedAt === null && item.password
-      ? mockDb
-          .filter(
-            (other) =>
-              other.id !== item.id &&
-              other.deletedAt === null &&
-              other.password === item.password,
-          )
-          .map((other) => ({ id: other.id, title: other.title }))
-      : [];
+  const reusedWith = findReusedWith(item).map((other) => ({
+    id: other.id,
+    title: other.title,
+  }));
 
-  // Only score and label: the entropy bits would hint at the length
-  let strength: StrengthSummary | null = null;
-  if (item.password) {
-    const result = evaluatePasswordStrength(item.password);
-    strength = { score: result.score, label: result.label };
-  }
+  // null = the item has no password
+  const strength =
+    item.password === "" ? null : evaluatePasswordStrength(item.password);
 
   //* Allow-list: every field is named, so the password can't slip through
   // TODO: Rust - decrypt this one record, return everything except the password
@@ -136,22 +107,19 @@ export async function revealItemPassword(id: string): Promise<string> {
   return item.password;
 }
 
-export async function createVaultItem(
-  input: VaultItemInput,
-): Promise<VaultItemSummary> {
+// Returns the new item's id, the only thing the form needs to show it
+export async function createVaultItem(input: VaultItemInput): Promise<string> {
   assertUnlocked();
   const now = Date.now();
   const created: VaultRecord = {
     ...input,
     id: crypto.randomUUID(),
-    isReused: false,
-    isWeak: false,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
   };
-  mockDb = updateFlags([created, ...mockDb]);
-  return toSummary(mockDb.find((entry) => entry.id === created.id) ?? created);
+  mockDb = [created, ...mockDb];
+  return created.id;
 }
 
 export async function updateVaultItem(
@@ -159,43 +127,36 @@ export async function updateVaultItem(
   input: VaultItemInput,
 ): Promise<void> {
   assertUnlocked();
-  mockDb = updateFlags(
-    mockDb.map((entry) =>
-      entry.id === id ? { ...entry, ...input, updatedAt: Date.now() } : entry,
-    ),
+  mockDb = mockDb.map((entry) =>
+    entry.id === id ? { ...entry, ...input, updatedAt: Date.now() } : entry,
   );
 }
 
+// A star is a preference, not a change to the login, so updatedAt stays
 export async function toggleFavorite(id: string): Promise<void> {
   assertUnlocked();
   mockDb = mockDb.map((entry) =>
-    entry.id === id
-      ? { ...entry, isFavorite: !entry.isFavorite, updatedAt: Date.now() }
-      : entry,
+    entry.id === id ? { ...entry, isFavorite: !entry.isFavorite } : entry,
   );
 }
 
 export async function moveToTrash(id: string): Promise<void> {
   assertUnlocked();
-  mockDb = updateFlags(
-    mockDb.map((entry) =>
-      entry.id === id ? { ...entry, deletedAt: Date.now() } : entry,
-    ),
+  mockDb = mockDb.map((entry) =>
+    entry.id === id ? { ...entry, deletedAt: Date.now() } : entry,
   );
 }
 
 export async function restoreFromTrash(id: string): Promise<void> {
   assertUnlocked();
-  mockDb = updateFlags(
-    mockDb.map((entry) =>
-      entry.id === id ? { ...entry, deletedAt: null } : entry,
-    ),
+  mockDb = mockDb.map((entry) =>
+    entry.id === id ? { ...entry, deletedAt: null } : entry,
   );
 }
 
 export async function deletePermanently(id: string): Promise<void> {
   assertUnlocked();
-  mockDb = updateFlags(mockDb.filter((entry) => entry.id !== id));
+  mockDb = mockDb.filter((entry) => entry.id !== id);
 }
 
 export async function getVaultStatus(): Promise<VaultStatus> {
@@ -212,10 +173,12 @@ export async function startVaultSetup(
   masterPassword: string,
 ): Promise<string[]> {
   // TODO: Rust - Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
+  // Never over an existing vault: start + finish would replace it with an empty one
+  if (vaultExists) throw new Error("A vault already exists");
   if (masterPassword.length < 12) {
     throw new Error("Master password must be at least 12 characters");
   }
-  const words = generateRecoverySecret().split("-");
+  const words = generateRecoveryWords();
   pendingSetup = { masterPassword, words };
   return words;
 }
@@ -240,7 +203,7 @@ export async function finishVaultSetup(
   vaultExists = true;
   isUnlocked = true;
   mockMasterPassword = pendingSetup.masterPassword;
-  mockRecoverySecret = words.join("-");
+  mockRecoveryWords = words;
   mockDb = [];
   pendingSetup = null;
   return true;
@@ -248,12 +211,10 @@ export async function finishVaultSetup(
 
 export async function unlockVault(masterPassword: string): Promise<boolean> {
   // TODO: Replace with Rust Argon2id Master Slot decryption
-  const valid =
-    vaultExists &&
-    masterPassword.trim().length > 0 &&
-    (mockMasterPassword === null || masterPassword === mockMasterPassword);
-  isUnlocked = valid;
-  return valid;
+  // Compared exactly as typed: a master password is never trimmed
+  const isValid = vaultExists && masterPassword === mockMasterPassword;
+  isUnlocked = isValid;
+  return isValid;
 }
 
 // Changing the password takes two calls, like recovery: the current password
@@ -270,19 +231,17 @@ export async function startPasswordChange(
   return isPasswordChangePending;
 }
 
-export async function finishPasswordChange(
-  newPassword: string,
-): Promise<boolean> {
+// Throws if start didn't succeed first: that's a broken flow, not a wrong answer
+export async function finishPasswordChange(newPassword: string): Promise<void> {
   assertUnlocked();
   // TODO: Rust - new salt, Argon2id(new password) → re-wrap the Vault Key in
   // the Master Slot. No entry is re-encrypted, the Recovery Slot stays the same
-  if (!isPasswordChangePending) return false;
+  if (!isPasswordChangePending) throw new Error("No password change pending");
   if (newPassword.length < 12) {
     throw new Error("Master password must be at least 12 characters");
   }
   mockMasterPassword = newPassword;
   isPasswordChangePending = false;
-  return true;
 }
 
 export async function cancelPasswordChange(): Promise<void> {
@@ -298,24 +257,24 @@ export async function startRecovery(words: string[]): Promise<boolean> {
   // Vault Key from the Recovery Slot, keep it pending in RAM only
   if (!vaultExists || words.length !== 24) return false;
 
-  const typed = normalizeRecoverySecret(words.join("-"));
-  isRecoveryPending = typed === normalizeRecoverySecret(mockRecoverySecret);
+  // Same check as finishVaultSetup: word by word, in order
+  isRecoveryPending = words.every(
+    (word, index) => word.trim().toLowerCase() === mockRecoveryWords[index],
+  );
   return isRecoveryPending;
 }
 
-export async function finishRecovery(
-  newMasterPassword: string,
-): Promise<boolean> {
+// Throws if startRecovery didn't succeed first, like finishPasswordChange
+export async function finishRecovery(newMasterPassword: string): Promise<void> {
   // TODO: Rust - Argon2id(new password) → re-wrap the pending Vault Key in
   // the Master Slot, then zeroize. The Recovery Slot stays the same
-  if (!isRecoveryPending) return false;
+  if (!isRecoveryPending) throw new Error("No recovery in progress");
   if (newMasterPassword.length < 12) {
     throw new Error("Master password must be at least 12 characters");
   }
   mockMasterPassword = newMasterPassword;
   isRecoveryPending = false;
   isUnlocked = true;
-  return true;
 }
 
 export async function cancelRecovery(): Promise<void> {
@@ -343,8 +302,10 @@ export async function copyItemSecret(
   return mockSettings.clipboardClearSeconds;
 }
 
-export async function copyToClipboard(text: string): Promise<void> {
-  // TODO: Replace with Rust/Tauri clipboard command + backend timer
+// Private: the frontend can copy only a stored field (copyItemSecret),
+// never any text it chooses. Rust: a helper inside copy_item_secret
+async function copyToClipboard(text: string): Promise<void> {
+  // TODO: Rust - OS clipboard (Tauri clipboard plugin) + the clear timer
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -368,24 +329,42 @@ export async function clearClipboard(): Promise<void> {
   }
 }
 
-export async function generatePassword(
-  options: GeneratorOptions,
-): Promise<string> {
-  // TODO: Replace with Rust OsRng-based generator command
-  return options.kind === "passphrase"
-    ? generatePassphrase(options.wordCount, options.includeExtras)
-    : generateRandomPassword(options.length, options.includeSpecial);
+// A passphrase of `wordCount` words. The backend checks the range,
+// not only the slider
+export async function generatePassword(wordCount: number): Promise<string> {
+  // TODO: Replace with Rust OsRng-based generator command (same 3–8 check)
+  if (wordCount < 3 || wordCount > 8) {
+    throw new Error("Word count must be between 3 and 8");
+  }
+  return generatePassphrase(wordCount);
 }
 
+// The only values the backend accepts. The dialog offers the same ones, but a
+// script in the webview could send 0 seconds and switch the clipboard clear off
+const AUTO_LOCK_CHOICES = [0, 1, 5, 15, 30];
+const CLIPBOARD_CLEAR_CHOICES = [15, 30, 60, 90];
+
 export async function getSettings(): Promise<AppSettings> {
+  assertUnlocked();
   // TODO: Replace with Rust command reading settings from config / vault header
   return { ...mockSettings };
 }
 
 export async function updateSettings(
-  patch: Partial<AppSettings>,
+  settings: AppSettings,
 ): Promise<AppSettings> {
-  // TODO: Replace with Rust command persisting settings
-  mockSettings = { ...mockSettings, ...patch };
+  assertUnlocked();
+  // TODO: Rust - the same check, then save
+  if (
+    !AUTO_LOCK_CHOICES.includes(settings.autoLockMinutes) ||
+    !CLIPBOARD_CLEAR_CHOICES.includes(settings.clipboardClearSeconds)
+  ) {
+    throw new Error("Unsupported setting");
+  }
+  // Allow-list: only these two fields are stored
+  mockSettings = {
+    autoLockMinutes: settings.autoLockMinutes,
+    clipboardClearSeconds: settings.clipboardClearSeconds,
+  };
   return { ...mockSettings };
 }

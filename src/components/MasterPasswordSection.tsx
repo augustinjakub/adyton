@@ -22,9 +22,8 @@ function MasterPasswordSection() {
   }, []);
 
   async function handleNewPassword(newPassword: string) {
-    const isDone = await finishPasswordChange(newPassword);
-    // NewPasswordForm catches this and shows its error line
-    if (!isDone) throw new Error("No password change pending");
+    // If this throws, NewPasswordForm shows its error line
+    await finishPasswordChange(newPassword);
     setIsChanged(true);
     setStep("idle");
   }

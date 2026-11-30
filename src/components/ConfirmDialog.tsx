@@ -26,41 +26,37 @@ function ConfirmDialog({
     if (event.key === "Escape") onCancel();
   }
 
-    return (
+  return (
+    <div
+      onClick={handleScrimClick}
+      onKeyDown={handleKeyDown}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
+    >
       <div
-        onClick={handleScrimClick}
-        onKeyDown={handleKeyDown}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        className="w-80 rounded-sharp border border-border-hairline bg-surface-elevated p-5 shadow-overlay"
       >
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="confirm-title"
-          className="w-80 rounded-sharp border border-border-hairline bg-surface-elevated p-5 shadow-overlay"
-        >
-          <h2 id="confirm-title" className="text-title font-semibold">
-            {title}
-          </h2>
-          <p className="mt-1 text-label text-ink-secondary">{message}</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={onCancel}
-              className="btn btn-secondary"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="btn btn-danger"
-            >
-              {confirmLabel}
-            </button>
-          </div>
+        <h2 id="confirm-title" className="text-title font-semibold">
+          {title}
+        </h2>
+        <p className="mt-1 text-label text-ink-secondary">{message}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          <button type="button" onClick={onConfirm} className="btn btn-danger">
+            {confirmLabel}
+          </button>
         </div>
       </div>
-    );
+    </div>
+  );
 }
-export default ConfirmDialog
+export default ConfirmDialog;

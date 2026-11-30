@@ -34,7 +34,6 @@ function SetupOption({
         <span className="text-ui font-medium">{title}</span>
         <span className="text-label text-ink-muted">{description}</span>
       </div>
-      {disabled}
     </button>
   );
 }

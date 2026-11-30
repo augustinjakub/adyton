@@ -76,7 +76,7 @@ function NewPasswordForm({
             At least {MIN_LENGTH} characters
           </span>
           {password !== "" && (
-            <StrengthMeter strength={evaluatePasswordStrength(password) }/>
+            <StrengthMeter strength={evaluatePasswordStrength(password)} />
           )}
         </div>
       </label>

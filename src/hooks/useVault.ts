@@ -18,7 +18,7 @@ function useVault() {
     };
   }, []);
 
-  // After a change (favorite, trash…) do refresh 
+  // After a change (favorite, trash…) do refresh
   async function refresh() {
     const summaries = await getVaultSummaries();
     setItems(summaries);

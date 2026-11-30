@@ -1,4 +1,5 @@
-import { getVaultStatus, type VaultStatus } from "./services/vaultService";
+import { getVaultStatus } from "./services/vaultService";
+import type { VaultStatus } from "./types/vault";
 import type { AppPhase } from "./types/navigation";
 import { useEffect, useState } from "react";
 import Workspace from "./screens/Workspace";

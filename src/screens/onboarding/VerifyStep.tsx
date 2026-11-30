@@ -21,7 +21,8 @@ type VerifyStepProps = {
 function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
   const [positions] = useState(() => pickPositions());
   const [answers, setAnswers] = useState(["", "", ""]);
-  const [error, setError] = useState("");
+  const [isChecking, setIsChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const allValid = answers.every((answer) => isBip39Word(answer));
 
@@ -29,20 +30,32 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
     const newAnswers = [...answers];
     newAnswers[index] = value;
     setAnswers(newAnswers);
-    setError("");
+    setError(null);
   }
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
+    if (!allValid || isChecking) return;
 
     const checks = positions.map((position, i) => ({
       position,
       word: answers[i],
     }));
-    const isCreated = await finishVaultSetup(checks);
 
-    if (isCreated) onVerified();
-    else setError("Some words don't match. Check your paper and try again.");
+    setIsChecking(true);
+    try {
+      const isCreated = await finishVaultSetup(checks);
+      if (isCreated) {
+        onVerified();
+      } else {
+        setError("Some words don't match. Check your paper and try again.");
+      }
+    } catch {
+      // Rust writes the vault file here, and that can fail
+      setError("Couldn't create the vault. Try again");
+    } finally {
+      setIsChecking(false);
+    }
   }
 
   return (
@@ -52,12 +65,12 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
       <p
         role="alert"
         className={
-          error === ""
+          error === null
             ? "mt-1 text-label text-ink-secondary"
             : "mt-1 text-label text-signal-warning"
         }
       >
-        {error === "" ? "Fill in the 3 missing words from your paper" : error}
+        {error === null ? "Fill in the 3 missing words from your paper" : error}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6">
@@ -110,10 +123,10 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
           </button>
           <button
             type="submit"
-            disabled={!allValid}
+            disabled={!allValid || isChecking}
             className="btn btn-primary"
           >
-            Finish
+            {isChecking ? "Creating" : "Finish"}
           </button>
         </div>
       </form>

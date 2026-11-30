@@ -6,7 +6,7 @@ import type {
 } from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
 
-export const isMac =
+const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPod|iPhone|iPad/.test(navigator.userAgent);
 
@@ -41,11 +41,11 @@ export function sortItemsForView(
   });
 }
 
-export function getSelectedId(selection: VaultSelection): string | null{
-  if (selection.mode === "view" || selection.mode === "edit" ) {
-    return selection.id
+export function getSelectedId(selection: VaultSelection): string | null {
+  if (selection.mode === "view" || selection.mode === "edit") {
+    return selection.id;
   }
-  return null
+  return null;
 }
 
 export async function openSafeWebsite(rawUrl: string): Promise<void> {

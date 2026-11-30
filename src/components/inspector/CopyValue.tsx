@@ -4,8 +4,8 @@ import { copyItemSecret } from "../../services/vaultService";
 type CopyValueProps = {
   itemId: string;
   field: "password" | "username";
-  className?: string; 
-  children: ReactNode; 
+  className?: string;
+  children: ReactNode;
 };
 
 // The value itself is the copy button, like Apple Passwords copying goes
@@ -19,7 +19,6 @@ function CopyValue({
   // null = nothing copied just now. A number = the "Copied" note is showing
   const [clearSeconds, setClearSeconds] = useState<number | null>(null);
 
-  
   useEffect(() => {
     if (clearSeconds === null) return;
     const timer = setTimeout(() => setClearSeconds(null), 2000);

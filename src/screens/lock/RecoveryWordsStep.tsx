@@ -1,6 +1,6 @@
 import { useState, type ClipboardEvent, type SubmitEvent } from "react";
 import { clearClipboard, startRecovery } from "../../services/vaultService";
-import { isBip39Word, normalizeRecoverySecret } from "../../utils/bip39";
+import { isBip39Word, splitRecoveryWords } from "../../utils/bip39";
 
 type RecoveryWordsStepProps = {
   onBack: () => void;
@@ -26,7 +26,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
 
   function handlePaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData("text");
-    const pastedWords = normalizeRecoverySecret(pasted).split("-");
+    const pastedWords = splitRecoveryWords(pasted);
 
     //* if there is pasted only one word let tauri handle it normally
     if (pastedWords.length < 2) return;

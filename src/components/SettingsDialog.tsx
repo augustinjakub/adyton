@@ -1,12 +1,12 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { XIcon } from "@phosphor-icons/react";
-import type { AppSettings } from "../services/vaultService";
+import type { AppSettings } from "../types/vault";
 import SegmentedControl from "./SegmentedControl";
 import MasterPasswordSection from "./MasterPasswordSection";
 
 type SettingsDialogProps = {
   settings: AppSettings;
-  onChange: (changes: Partial<AppSettings>) => void;
+  onChange: (settings: AppSettings) => void;
   onClose: () => void;
 };
 
@@ -18,14 +18,12 @@ const AUTO_LOCK_OPTIONS = [
   { label: "Never", value: "0" },
 ];
 
-
 const CLIPBOARD_OPTIONS = [
   { label: "15 s", value: "15" },
   { label: "30 s", value: "30" },
   { label: "60 s", value: "60" },
   { label: "90 s", value: "90" },
 ];
-
 
 function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
   function handleScrimClick(event: MouseEvent) {
@@ -75,7 +73,9 @@ function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
               label="Auto-lock"
               options={AUTO_LOCK_OPTIONS}
               value={String(settings.autoLockMinutes)}
-              onChange={(value) => onChange({ autoLockMinutes: Number(value) })}
+              onChange={(value) =>
+                onChange({ ...settings, autoLockMinutes: Number(value) })
+              }
             />
           </section>
           <section className="py-4">
@@ -88,7 +88,7 @@ function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
               options={CLIPBOARD_OPTIONS}
               value={String(settings.clipboardClearSeconds)}
               onChange={(value) =>
-                onChange({ clipboardClearSeconds: Number(value) })
+                onChange({ ...settings, clipboardClearSeconds: Number(value) })
               }
             />
           </section>

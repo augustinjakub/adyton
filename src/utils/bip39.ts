@@ -12,24 +12,21 @@ if (BIP39_WORDS.length !== 2048) {
 }
 
 // TODO: Rust real BIP-39 (entropy + checksum) via bip39 crate
-export function generateRecoveryWords(wordCount = 24): string {
-  const words = Array.from(
-    { length: wordCount },
+export function generateRecoveryWords(): string[] {
+  return Array.from(
+    { length: 24 },
     () => BIP39_WORDS[randomInt(BIP39_WORDS.length)],
   );
-
-  return words.join("-");
 }
 
 export function isBip39Word(word: string): boolean {
   return BIP39_WORD_SET.has(word.trim().toLowerCase());
 }
 
-export function normalizeRecoverySecret(secret: string): string {
-  return secret
-    .trim()
+// Pasted text → lowercase words. Spaces, new lines or dashes may separate them
+export function splitRecoveryWords(text: string): string[] {
+  return text
     .toLowerCase()
     .split(/[\s-]+/)
-    .filter(Boolean)
-    .join("-");
+    .filter(Boolean);
 }

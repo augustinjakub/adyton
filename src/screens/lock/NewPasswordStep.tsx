@@ -8,8 +8,8 @@ type NewPasswordStepProps = {
 
 function NewPasswordStep({ onBack, onUnlocked }: NewPasswordStepProps) {
   async function handleSubmit(password: string) {
-    const isDone = await finishRecovery(password);
-    if (!isDone) throw new Error("No recovery in progress");
+    // If this throws, NewPasswordForm shows its error line
+    await finishRecovery(password);
     onUnlocked();
   }
   return (

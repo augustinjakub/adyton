@@ -39,7 +39,7 @@ function PasswordField({
           spellCheck={false}
           className="field-inline h-6.5 pr-16 font-mono text-secret leading-6 placeholder:font-sans placeholder:text-ui"
         />
-        
+
         <div className="absolute -top-px right-1 flex h-6.5 items-center gap-0.5">
           <button
             type="button"
@@ -69,7 +69,7 @@ function PasswordField({
           />
         )}
       </div>
-   
+
       <div className="mt-2 h-3.5">
         {value !== "" && (
           <StrengthMeter strength={evaluatePasswordStrength(value)} />

@@ -8,15 +8,14 @@ import CopyValue from "./CopyValue";
 
 type PasswordRowProps = {
   itemId: string;
-  strength: StrengthSummary | null; // null -> the item does not have a passwword
+  strength: StrengthSummary | null; // null = the item has no password
 };
 
 const MASK_DOTS = Array.from({ length: 16 });
 
-// The only place the frontend ever holds a plaintext password, and only after
-// the user pressed the eye. ViewLedger gives it key={item id}, so every new
-// item starts hidden
-
+// View mode holds a plaintext password only here, and only after the user
+// pressed the eye (ItemForm holds one while editing). ViewLedger gives it
+// key={item id}, so every new item starts hidden
 function PasswordRow({ itemId, strength }: PasswordRowProps) {
   //* null = hidden. Hiding drops the password from state, not just from the screen
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -40,49 +39,49 @@ function PasswordRow({ itemId, strength }: PasswordRowProps) {
     );
   }
 
-   return (
-     <>
-       <div className="flex min-h-6 items-center gap-2">
-         <CopyValue itemId={itemId} field="password" className="w-52">
-           {revealed === null ? (
-             <span
-               role="img"
-               aria-label="Hidden password"
-               className="flex h-6 items-center gap-1.5 overflow-hidden"
-             >
-               {MASK_DOTS.map((_, index) => (
-                 <span
-                   key={index}
-                   className="size-1.5 rounded-full bg-ink-primary"
-                 />
-               ))}
-             </span>
-           ) : (
-             <span className="min-w-0 font-mono text-secret break-all">
-               <HighlightedPassword password={revealed} />
-             </span>
-           )}
-         </CopyValue>
-         <button
-           type="button"
-           onClick={handleToggleReveal}
-           title="Show password"
-           aria-label="Show password"
-           aria-pressed={revealed !== null}
-           className="icon-btn size-6"
-         >
-           {revealed === null ? (
-             <EyeIcon size={16} />
-           ) : (
-             <EyeSlashIcon size={16} />
-           )}
-         </button>
-       </div>
-       <div className="mt-2 h-3.5">
-         <StrengthMeter strength={strength} />
-       </div>
-     </>
-   );
+  return (
+    <>
+      <div className="flex min-h-6 items-center gap-2">
+        <CopyValue itemId={itemId} field="password" className="w-52">
+          {revealed === null ? (
+            <span
+              role="img"
+              aria-label="Hidden password"
+              className="flex h-6 items-center gap-1.5 overflow-hidden"
+            >
+              {MASK_DOTS.map((_, index) => (
+                <span
+                  key={index}
+                  className="size-1.5 rounded-full bg-ink-primary"
+                />
+              ))}
+            </span>
+          ) : (
+            <span className="min-w-0 font-mono text-secret break-all">
+              <HighlightedPassword password={revealed} />
+            </span>
+          )}
+        </CopyValue>
+        <button
+          type="button"
+          onClick={handleToggleReveal}
+          title="Show password"
+          aria-label="Show password"
+          aria-pressed={revealed !== null}
+          className="icon-btn size-6"
+        >
+          {revealed === null ? (
+            <EyeIcon size={16} />
+          ) : (
+            <EyeSlashIcon size={16} />
+          )}
+        </button>
+      </div>
+      <div className="mt-2 h-3.5">
+        <StrengthMeter strength={strength} />
+      </div>
+    </>
+  );
 }
 
 export default PasswordRow;

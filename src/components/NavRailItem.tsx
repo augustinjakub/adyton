@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type NavRailItemProps = {
+type NavRailItemProps = {
   icon: ReactNode;
   label: string;
   variant?: "nav" | "add" | "utility";
@@ -17,14 +17,17 @@ function NavRailItem({
   hasAlert = false,
   onClick,
 }: NavRailItemProps) {
-  const style =
-    variant === "add"
-      ? "size-7 border border-border-hairline bg-surface-elevated text-ink-secondary shadow-sm hover:border-accent hover:bg-accent-wash hover:text-accent"
-      : variant === "utility"
-        ? "size-8 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary"
-        : isSelected
-          ? "size-8 text-accent hover:bg-surface-subtle"
-          : "size-8 text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary";
+  let style =
+    "size-8 text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary";
+  if (variant === "add") {
+    style =
+      "size-7 border border-border-hairline bg-surface-elevated text-ink-secondary shadow-sm hover:border-accent hover:bg-accent-wash hover:text-accent";
+  } else if (variant === "utility") {
+    style =
+      "size-8 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary";
+  } else if (isSelected) {
+    style = "size-8 text-accent hover:bg-surface-subtle";
+  }
 
   return (
     <button

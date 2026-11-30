@@ -1,4 +1,18 @@
-import type { VaultRecord } from "../types/vault";
+// What the backend stores (encrypted) for one item. Never sent to the frontend,
+// so it lives with the mock and goes away with it (Rust: the record struct).
+// Weak and reused aren't stored: they're computed from the passwords on every read
+export type VaultRecord = {
+  id: string;
+  title: string;
+  username: string;
+  password: string;
+  website: string;
+  notes: string;
+  isFavorite: boolean;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.now();
@@ -21,8 +35,6 @@ function item(
     website,
     notes,
     isFavorite: opts.fav ?? false,
-    isReused: false,
-    isWeak: false,
     createdAt: NOW - days * 3 * DAY,
     updatedAt: NOW - days * DAY,
     deletedAt: opts.deletedDaysAgo ? NOW - opts.deletedDaysAgo * DAY : null,

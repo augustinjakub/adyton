@@ -35,7 +35,9 @@ function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
   return (
     <form onSubmit={handleSubmit} className="mt-3.5 flex flex-col gap-1.5">
       <label className="flex flex-col gap-1.5">
-        <span className="text-label text-ink-muted">Current master password</span>
+        <span className="text-label text-ink-muted">
+          Current master password
+        </span>
         <input
           type="password"
           value={password}

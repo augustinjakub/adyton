@@ -1,7 +1,4 @@
 export type ActiveView = "all" | "favorites" | "audit" | "trash";
-export type ActiveModal = "command-palette" | "settings" | null;
-
-export type ThemePreference = "system" | "light" | "dark";
 
 export type VaultSortBy = "title" | "updated";
 

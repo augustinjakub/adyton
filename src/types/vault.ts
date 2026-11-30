@@ -1,3 +1,17 @@
+// The data that crosses vaultService (later the Tauri IPC). Each type here
+// becomes a Rust struct; nothing in this file may hold a stored secret except
+// VaultItemInput, which the user just typed
+
+export type VaultStatus = {
+  exists: boolean;
+  isUnlocked: boolean;
+};
+
+export type AppSettings = {
+  autoLockMinutes: number; // 0 = never
+  clipboardClearSeconds: number;
+};
+
 export type VaultItemSummary = {
   id: string;
   title: string;
@@ -13,12 +27,6 @@ export type VaultItemSummary = {
 export type ReusedSibling = {
   id: string;
   title: string;
-};
-
-export type VaultRecord = VaultItemSummary & {
-  password: string;
-  notes: string;
-  createdAt: number;
 };
 
 export type StrengthSummary = {
