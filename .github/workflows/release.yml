@@ -19,7 +19,9 @@ jobs:
             args: --target x86_64-apple-darwin
           - platform: windows-latest
             args: ""
-          - platform: ubuntu-22.04
+          - platform: ubuntu-22.04 # Linux x64
+            args: ""
+          - platform: ubuntu-22.04-arm # Linux arm64 (also runs in an ARM VM on a Mac)
             args: ""
     runs-on: ${{ matrix.platform }}
 
@@ -27,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+        if: startsWith(matrix.platform, 'ubuntu') # both Linux jobs need these
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
@@ -60,7 +62,8 @@ jobs:
             - Mac with Apple Silicon (M1 or newer): the file ending in `aarch64.dmg`
             - Mac with Intel: the file ending in `x64.dmg`
             - Windows: the file ending in `x64-setup.exe`
-            - Linux: the `.AppImage`, `.deb` or `.rpm` file
+            - Linux (most PCs): the `.AppImage`, `.deb` or `.rpm` file with `amd64` or `x86_64` in its name
+            - Linux on ARM: the `.AppImage`, `.deb` or `.rpm` file with `aarch64` or `arm64` in its name
 
             **First launch** (the app isn't signed with a developer certificate yet)
             - macOS: drag Adyton to Applications and open it. When macOS says it can't verify the app, click Done, then go to System Settings → Privacy & Security and click "Open Anyway".
