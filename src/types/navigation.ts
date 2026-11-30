@@ -3,11 +3,14 @@ export type ActiveModal = "command-palette" | "settings" | null;
 
 export type ThemePreference = "system" | "light" | "dark";
 
-export type VaultSelection =
-  | { mode: "none" }
-  | { mode: "item"; id: string }
-  | { mode: "create"; previousId: string | null };
-
 export type VaultSortBy = "title" | "updated";
 
 export type AppPhase = "loading" | "no-vault" | "locked" | "unlocked";
+
+// What the inspector shows. One state instead of an id plus flags, so
+// "editing one item while creating another" can't happen
+export type VaultSelection =
+  | { mode: "none" }
+  | { mode: "view"; id: string }
+  | { mode: "edit"; id: string }
+  | { mode: "new" };

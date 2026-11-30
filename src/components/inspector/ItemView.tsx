@@ -11,6 +11,7 @@ type ItemViewProps = {
   onChanged: () => void;
   onRemoved: () => void;
   onSelectItem: (id: string) => void;
+  onEdit: () => void
 };
 
 //* View only and holds no password
@@ -19,6 +20,7 @@ function ItemView({
   onChanged,
   onRemoved,
   onSelectItem,
+  onEdit
 }: ItemViewProps) {
   const isInTrash = detail.deletedAt !== null;
 
@@ -48,6 +50,7 @@ function ItemView({
               detail={detail}
               onChanged={onChanged}
               onRemoved={onRemoved}
+              onEdit={onEdit}
             />
           )
         }

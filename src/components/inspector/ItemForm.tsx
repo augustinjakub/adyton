@@ -1,0 +1,157 @@
+import { useEffect, useState, type SubmitEvent } from "react";
+import { revealItemPassword } from "../../services/vaultService";
+import type { VaultItemDetail } from "../../types/vault";
+import VaultIcon from "../VaultIcon";
+import InspectorHeader from "./InspectorHeader";
+import InspectorCallout from "./InspectorCallout";
+import LedgerRow from "./LedgerRow";
+import FormActions from "./FormActions";
+import PasswordField from "./PasswordField";
+
+type ItemFormProps = {
+  detail: VaultItemDetail | null; // null = a new item
+  onCancel: () => void;
+  onSelectItem: (id: string) => void;
+};
+
+// Everything except the password
+type FormFields = {
+  title: string;
+  username: string;
+  website: string;
+  notes: string;
+  isFavorite: boolean;
+};
+
+function getInitialFields(detail: VaultItemDetail | null): FormFields {
+  if (detail === null) {
+    return {
+      title: "",
+      username: "",
+      website: "",
+      notes: "",
+      isFavorite: false,
+    };
+  }
+  //only the fields this form edits
+  return {
+    title: detail.title,
+    username: detail.username,
+    website: detail.website,
+    notes: detail.notes,
+    isFavorite: detail.isFavorite,
+  };
+}
+
+// Edit and New share this form same header and rows
+function ItemForm({ detail, onCancel, onSelectItem }: ItemFormProps) {
+  const [fields, setFields] = useState(() => getInitialFields(detail));
+  // The plaintext password lives only here, and only while the form is open
+  const [password, setPassword] = useState("");
+
+  // Edit: decrypt this one password now, because the user pressed Edit
+  useEffect(() => {
+    if (detail === null) return;
+
+    let ignore = false;
+    async function loadPassword(id: string) {
+      const current = await revealItemPassword(id);
+      if (!ignore) setPassword(current);
+    }
+    loadPassword(detail.id);
+
+    return () => {
+      ignore = true;
+    };
+  }, [detail]);
+
+  const isNew = detail === null;
+  const canSave = fields.title.trim() !== "";
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    // Enter in a field submits too, even while Save is disabled
+    if (!canSave) return;
+    // Step 3: createVaultItem / updateVaultItem
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <InspectorHeader
+        icon={
+          <VaultIcon
+            title={fields.title}
+            website={fields.website}
+            size="inspector"
+          />
+        }
+        title={
+          <input
+            type="text"
+            aria-label="Title"
+            value={fields.title}
+            onChange={(e) => setFields({ ...fields, title: e.target.value })}
+            placeholder="Item title (e.g. GitHub)"
+            autoFocus
+            className="field-inline h-7.5 text-title font-semibold"
+          />
+        }
+        subtitle={isNew ? "New login" : "Login"}
+        actions={
+          <FormActions
+            isNew={isNew}
+            canSave={canSave}
+            isFavorite={fields.isFavorite}
+            onToggleFavorite={() =>
+              setFields({ ...fields, isFavorite: !fields.isFavorite })
+            }
+            onCancel={onCancel}
+          />
+        }
+      />
+      {/* The reused/weak line stays while editing, so the rows don't jump */}
+      {detail !== null && (
+        <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
+      )}
+      <div className="border-t border-border-inner">
+        <LedgerRow label="Username">
+          <input
+            type="text"
+            aria-label="Username"
+            value={fields.username}
+            onChange={(e) => setFields({ ...fields, username: e.target.value })}
+            placeholder="you@domain.com"
+            spellCheck={false}
+            className="field-inline h-6.5 leading-6"
+          />
+        </LedgerRow>
+        <LedgerRow label="Password">
+          <PasswordField value={password} onChange={setPassword} />
+        </LedgerRow>
+        <LedgerRow label="Website">
+          <input
+            type="text"
+            aria-label="Website"
+            value={fields.website}
+            onChange={(e) => setFields({ ...fields, website: e.target.value })}
+            placeholder="https://github.com"
+            spellCheck={false}
+            className="field-inline h-6.5 font-mono text-label leading-6"
+          />
+        </LedgerRow>
+        <LedgerRow label="Notes">
+          <textarea
+            rows={4}
+            aria-label="Notes"
+            value={fields.notes}
+            onChange={(e) => setFields({ ...fields, notes: e.target.value })}
+            placeholder="Recovery notes, security questions, SSH details…"
+            className="field-inline resize-y leading-6 text-ink-secondary"
+          />
+        </LedgerRow>
+      </div>
+    </form>
+  );
+}
+
+export default ItemForm;

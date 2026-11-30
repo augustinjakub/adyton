@@ -1,5 +1,9 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { ActiveView, VaultSortBy } from "../types/navigation";
+import type {
+  ActiveView,
+  VaultSelection,
+  VaultSortBy,
+} from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
 
 export const isMac =
@@ -35,6 +39,13 @@ export function sortItemsForView(
     if (sortBy === "updated") return b.updatedAt - a.updatedAt;
     return a.title.localeCompare(b.title);
   });
+}
+
+export function getSelectedId(selection: VaultSelection): string | null{
+  if (selection.mode === "view" || selection.mode === "edit" ) {
+    return selection.id
+  }
+  return null
 }
 
 export async function openSafeWebsite(rawUrl: string): Promise<void> {

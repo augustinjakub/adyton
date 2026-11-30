@@ -6,11 +6,16 @@ type ItemActionsProps = {
   detail: VaultItemDetail;
   onChanged: () => void;
   onRemoved: () => void;
+  onEdit: () => void;
 };
 
 // Header buttons for an item that isn't in Trash
-function ItemActions({ detail, onChanged, onRemoved }: ItemActionsProps) {
-  // Edit: Phase 5
+function ItemActions({
+  detail,
+  onChanged,
+  onRemoved,
+  onEdit,
+}: ItemActionsProps) {
   async function handleToggleFavorite() {
     await toggleFavorite(detail.id);
     onChanged();
@@ -23,7 +28,7 @@ function ItemActions({ detail, onChanged, onRemoved }: ItemActionsProps) {
 
   return (
     <>
-      <button type="button" className="btn btn-secondary">
+      <button type="button" onClick={onEdit} className="btn btn-secondary">
         Edit
       </button>
       <button

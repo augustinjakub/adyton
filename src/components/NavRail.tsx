@@ -16,6 +16,7 @@ import { lockVault } from "../services/vaultService";
 type NavRailProps = {
   activeView: ActiveView;
   onSelectView: (view: ActiveView) => void;
+  onNewItem: () => void;
   onLock: () => void;
   hasAuditIssues: boolean;
 };
@@ -34,6 +35,7 @@ const NAV_TABS: {
 function NavRail({
   activeView,
   onSelectView,
+  onNewItem,
   onLock,
   hasAuditIssues,
 }: NavRailProps) {
@@ -52,7 +54,7 @@ function NavRail({
           variant="add"
           icon={<PlusIcon size={15} weight="regular" />}
           label={`New Item (${formatShortcut("N")})`}
-          onClick={() => {}}
+          onClick={onNewItem}
         />
         <div className="mt-1 h-px w-4 bg-border-hairline" />
         {NAV_TABS.map(({ id, label, Icon }) => {

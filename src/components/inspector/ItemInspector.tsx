@@ -3,23 +3,31 @@ import { getVaultItemDetail } from "../../services/vaultService";
 import type { VaultItemDetail } from "../../types/vault";
 import AdytonMark from "../AdytonMark";
 import ItemView from "./ItemView";
+import type { VaultSelection } from "../../types/navigation";
+import { getSelectedId } from "../../utils/vaultHelpers";
+import ItemForm from "./ItemForm";
 
 type ItemInspectorProps = {
-  selectedId: string | null;
+  selection: VaultSelection;
   onItemsChanged: () => void;
   onItemRemoved: () => void;
   onSelectItem: (id: string) => void;
+  onEdit: (id: string) => void;
+  onCancel: () => void;
 };
 
 function ItemInspector({
-  selectedId,
+  selection,
   onItemsChanged,
   onItemRemoved,
   onSelectItem,
+  onEdit,
+  onCancel,
 }: ItemInspectorProps) {
   const [detail, setDetail] = useState<VaultItemDetail | null>(null);
   //* Goes up only every change so the effect reloads the detail again
   const [reloadCount, setReloadCount] = useState(0);
+  const selectedId = getSelectedId(selection);
 
   //* Decrypt on demand load the detail only after a click, again on every new click
   useEffect(() => {
@@ -44,6 +52,22 @@ function ItemInspector({
     onItemsChanged();
   }
 
+  // A new item has nothing to load
+  if (selection.mode === "new") {
+    return (
+      <div className="min-w-0 overflow-y-auto bg-surface-inspector">
+        <div className="max-w-2xl px-10 py-7">
+          <ItemForm
+          key={"new"}
+            detail={null}
+            onCancel={onCancel}
+            onSelectItem={onSelectItem}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // Also true between a new click and its answer, so the previous item
   // never shows under the new selection
   if (detail === null || detail.id !== selectedId) {
@@ -58,12 +82,22 @@ function ItemInspector({
   return (
     <div className="min-w-0 overflow-y-auto bg-surface-inspector ">
       <div className="max-w-2xl px-10 py-7">
-        <ItemView
-          detail={detail}
-          onChanged={handleChanged}
-          onRemoved={onItemRemoved}
-          onSelectItem={onSelectItem}
-        />
+        {selection.mode === "edit" ? (
+          <ItemForm
+          key={detail.id}
+            detail={detail}
+            onCancel={onCancel}
+            onSelectItem={onSelectItem}
+          />
+        ) : (
+          <ItemView
+            detail={detail}
+            onChanged={handleChanged}
+            onRemoved={onItemRemoved}
+            onSelectItem={onSelectItem}
+            onEdit={() => onEdit(detail.id)}
+          />
+        )}
       </div>
     </div>
   );

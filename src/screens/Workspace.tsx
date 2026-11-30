@@ -3,9 +3,17 @@ import TitleBar from "../components/TitleBar";
 import NavRail from "../components/NavRail";
 import VaultList from "../components/VaultList";
 import ItemInspector from "../components/inspector/ItemInspector";
-import type { ActiveView, VaultSortBy } from "../types/navigation";
+import type {
+  ActiveView,
+  VaultSelection,
+  VaultSortBy,
+} from "../types/navigation";
 import useVault from "../hooks/useVault";
-import { filterItemsForView, sortItemsForView } from "../utils/vaultHelpers";
+import {
+  filterItemsForView,
+  getSelectedId,
+  sortItemsForView,
+} from "../utils/vaultHelpers";
 
 type WorkspaceProps = {
   onLocked: () => void;
@@ -13,7 +21,9 @@ type WorkspaceProps = {
 
 function Workspace({ onLocked }: WorkspaceProps) {
   const [activeView, setActiveView] = useState<ActiveView>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<VaultSelection>({
+    mode: "none",
+  });
   const [sortBy, setSortBy] = useState<VaultSortBy>("title");
 
   const { items, refresh } = useVault();
@@ -21,16 +31,38 @@ function Workspace({ onLocked }: WorkspaceProps) {
 
   const viewItems = filterItemsForView(items, activeView);
   const visibleItems = sortItemsForView(viewItems, activeView, sortBy);
+  const selectedId = getSelectedId(selection);
 
   //* details load only after a click
   function handleSelectView(view: ActiveView) {
     setActiveView(view);
-    setSelectedId(null);
+    setSelection({ mode: "none" });
   }
 
-  function handleItemRemoved(){
-    setSelectedId(null)
-    refresh()
+  function handleSelectedItem(id: string) {
+    setSelection({ mode: "view", id });
+  }
+
+  function handleNewItem() {
+    setActiveView("all");
+    setSelection({ mode: "new" });
+  }
+
+  function handleEdit(id: string) {
+    setSelection({ mode: "edit", id });
+  }
+
+  function handleItemRemoved() {
+    setSelection({ mode: "none" });
+    refresh();
+  }
+
+  function handleCancel() {
+    if (selection.mode === "edit") {
+      setSelection({ mode: "view", id: selection.id });
+    } else {
+      setSelection({ mode: "none" });
+    }
   }
 
   return (
@@ -41,20 +73,23 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onSelectView={handleSelectView}
         onLock={onLocked}
         hasAuditIssues={hasAuditIssues}
+        onNewItem={handleNewItem}
       />
       <VaultList
         activeView={activeView}
         items={visibleItems}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={handleSelectedItem}
         sortBy={sortBy}
         onSortChange={setSortBy}
       />
       <ItemInspector
-        selectedId={selectedId}
+        selection={selection}
         onItemsChanged={refresh}
         onItemRemoved={handleItemRemoved}
-        onSelectItem={setSelectedId}
+        onSelectItem={handleSelectedItem}
+        onEdit={handleEdit}
+        onCancel={handleCancel}
       />
     </div>
   );
