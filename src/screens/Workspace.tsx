@@ -65,6 +65,12 @@ function Workspace({ onLocked }: WorkspaceProps) {
     }
   }
 
+  // Show the saved item
+  function handleSaved(id: string) {
+    setSelection({ mode: "view", id });
+    refresh();
+  }
+
   return (
     <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] animate-fade-in motion-reduce:animate-none">
       <TitleBar />
@@ -90,6 +96,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onSelectItem={handleSelectedItem}
         onEdit={handleEdit}
         onCancel={handleCancel}
+        onSaved={handleSaved}
       />
     </div>
   );

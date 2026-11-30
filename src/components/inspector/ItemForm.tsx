@@ -1,6 +1,10 @@
 import { useEffect, useState, type SubmitEvent } from "react";
-import { revealItemPassword } from "../../services/vaultService";
-import type { VaultItemDetail } from "../../types/vault";
+import {
+  createVaultItem,
+  revealItemPassword,
+  updateVaultItem,
+} from "../../services/vaultService";
+import type { VaultItemDetail, VaultItemInput } from "../../types/vault";
 import VaultIcon from "../VaultIcon";
 import InspectorHeader from "./InspectorHeader";
 import InspectorCallout from "./InspectorCallout";
@@ -11,6 +15,7 @@ import PasswordField from "./PasswordField";
 type ItemFormProps = {
   detail: VaultItemDetail | null; // null = a new item
   onCancel: () => void;
+  onSaved: (id: string) => void;
   onSelectItem: (id: string) => void;
 };
 
@@ -44,7 +49,12 @@ function getInitialFields(detail: VaultItemDetail | null): FormFields {
 }
 
 // Edit and New share this form same header and rows
-function ItemForm({ detail, onCancel, onSelectItem }: ItemFormProps) {
+function ItemForm({
+  detail,
+  onCancel,
+  onSaved,
+  onSelectItem,
+}: ItemFormProps) {
   const [fields, setFields] = useState(() => getInitialFields(detail));
   // The plaintext password lives only here, and only while the form is open
   const [password, setPassword] = useState("");
@@ -65,14 +75,39 @@ function ItemForm({ detail, onCancel, onSelectItem }: ItemFormProps) {
     };
   }, [detail]);
 
-  const isNew = detail === null;
-  const canSave = fields.title.trim() !== "";
+  const [isSaving, setIsSaving] = useState(false);
 
-  function handleSubmit(event: SubmitEvent) {
+  const isNew = detail === null;
+  const canSave = fields.title.trim() !== "" && !isSaving;
+
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     // Enter in a field submits too, even while Save is disabled
     if (!canSave) return;
-    // Step 3: createVaultItem / updateVaultItem
+
+    // Allow-list: every field named. The password is never trimmed,
+    // a space can be part of it
+    const input: VaultItemInput = {
+      title: fields.title.trim(),
+      username: fields.username.trim(),
+      password,
+      website: fields.website.trim(),
+      notes: fields.notes,
+      isFavorite: fields.isFavorite,
+    };
+
+    setIsSaving(true);
+    try {
+      if (detail === null) {
+        const created = await createVaultItem(input);
+        onSaved(created.id);
+      } else {
+        await updateVaultItem(detail.id, input);
+        onSaved(detail.id);
+      }
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (

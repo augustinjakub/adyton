@@ -14,6 +14,7 @@ type ItemInspectorProps = {
   onSelectItem: (id: string) => void;
   onEdit: (id: string) => void;
   onCancel: () => void;
+  onSaved: (id: string) => void;
 };
 
 function ItemInspector({
@@ -23,6 +24,7 @@ function ItemInspector({
   onSelectItem,
   onEdit,
   onCancel,
+  onSaved,
 }: ItemInspectorProps) {
   const [detail, setDetail] = useState<VaultItemDetail | null>(null);
   //* Goes up only every change so the effect reloads the detail again
@@ -52,6 +54,12 @@ function ItemInspector({
     onItemsChanged();
   }
 
+  // After an edit the id stays the same
+  function handleSaved(id: string) {
+    setReloadCount(reloadCount + 1);
+    onSaved(id);
+  }
+
   // A new item has nothing to load
   if (selection.mode === "new") {
     return (
@@ -61,6 +69,7 @@ function ItemInspector({
           key={"new"}
             detail={null}
             onCancel={onCancel}
+            onSaved={handleSaved}
             onSelectItem={onSelectItem}
           />
         </div>
@@ -87,6 +96,7 @@ function ItemInspector({
           key={detail.id}
             detail={detail}
             onCancel={onCancel}
+            onSaved={handleSaved}
             onSelectItem={onSelectItem}
           />
         ) : (
