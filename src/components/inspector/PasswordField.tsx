@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { EyeIcon, EyeSlashIcon, ShuffleIcon } from "@phosphor-icons/react";
-import { generatePassword } from "../../services/vaultService";
 import { evaluatePasswordStrength } from "../../utils/passwordStrength";
 import StrengthMeter from "../StrengthMeter";
+import GeneratorPopover from "./GeneratorPopover";
 
 type PasswordFieldProps = {
   value: string;
@@ -17,16 +17,13 @@ function PasswordField({
   startRevealed = false,
 }: PasswordFieldProps) {
   const [isRevealed, setIsRevealed] = useState(startRevealed);
+  const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
 
-  async function handleGenerate() {
-    // Randomness comes from the backend 
-    const generated = await generatePassword({
-      kind: "passphrase",
-      wordCount: 4,
-      includeExtras: true,
-    });
+  // Show the chosen password, so the user sees what they're about to save
+  function handleUseGenerated(generated: string) {
     onChange(generated);
     setIsRevealed(true);
+    setIsGeneratorOpen(false);
   }
 
   return (
@@ -56,14 +53,21 @@ function PasswordField({
           </button>
           <button
             type="button"
-            onClick={handleGenerate}
+            onClick={() => setIsGeneratorOpen(!isGeneratorOpen)}
             title="Generate password"
             aria-label="Generate password"
-            className="icon-btn size-6"
+            aria-expanded={isGeneratorOpen}
+            className={`icon-btn size-6 ${isGeneratorOpen ? "text-accent" : ""}`}
           >
             <ShuffleIcon size={16} />
           </button>
         </div>
+        {isGeneratorOpen && (
+          <GeneratorPopover
+            onUse={handleUseGenerated}
+            onClose={() => setIsGeneratorOpen(false)}
+          />
+        )}
       </div>
    
       <div className="mt-2 h-3.5">
