@@ -18,6 +18,7 @@ type NavRailProps = {
   onSelectView: (view: ActiveView) => void;
   onNewItem: () => void;
   onLock: () => void;
+  onOpenSettings: () => void;
   hasAuditIssues: boolean;
 };
 
@@ -37,6 +38,7 @@ function NavRail({
   onSelectView,
   onNewItem,
   onLock,
+  onOpenSettings,
   hasAuditIssues,
 }: NavRailProps) {
   async function handleLock() {
@@ -90,7 +92,7 @@ function NavRail({
           variant="utility"
           icon={<GearSixIcon size={22} weight="light" />}
           label={`Settings (${formatShortcut(",")})`}
-          onClick={() => {}}
+          onClick={onOpenSettings}
         />
       </div>
     </nav>

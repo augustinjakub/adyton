@@ -3,12 +3,14 @@ import TitleBar from "../components/TitleBar";
 import NavRail from "../components/NavRail";
 import VaultList from "../components/VaultList";
 import ItemInspector from "../components/inspector/ItemInspector";
+import SettingsDialog from "../components/SettingsDialog";
 import type {
   ActiveView,
   VaultSelection,
   VaultSortBy,
 } from "../types/navigation";
 import useVault from "../hooks/useVault";
+import useSettings from "../hooks/useSettings";
 import {
   filterItemsForView,
   getSelectedId,
@@ -25,8 +27,10 @@ function Workspace({ onLocked }: WorkspaceProps) {
     mode: "none",
   });
   const [sortBy, setSortBy] = useState<VaultSortBy>("title");
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const { items, refresh } = useVault();
+  const { settings, changeSettings } = useSettings();
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);
@@ -80,6 +84,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onLock={onLocked}
         hasAuditIssues={hasAuditIssues}
         onNewItem={handleNewItem}
+        onOpenSettings={() => setIsSettingsOpen(true)}
       />
       <VaultList
         activeView={activeView}
@@ -98,6 +103,14 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onCancel={handleCancel}
         onSaved={handleSaved}
       />
+      {/* settings is null for a moment after unlock, until the backend answers */}
+      {isSettingsOpen && settings !== null && (
+        <SettingsDialog
+          settings={settings}
+          onChange={changeSettings}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }
