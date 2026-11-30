@@ -11,6 +11,7 @@ import type {
 } from "../types/navigation";
 import useVault from "../hooks/useVault";
 import useSettings from "../hooks/useSettings";
+import useIdleLock from "../hooks/useIdleLock";
 import {
   filterItemsForView,
   getSelectedId,
@@ -31,6 +32,10 @@ function Workspace({ onLocked }: WorkspaceProps) {
 
   const { items, refresh } = useVault();
   const { settings, changeSettings } = useSettings();
+
+  // Until the settings load (a moment after unlock) there's no timer yet
+  const autoLockMinutes = settings === null ? 0 : settings.autoLockMinutes;
+  useIdleLock(autoLockMinutes, onLocked);
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);
