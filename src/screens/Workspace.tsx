@@ -50,12 +50,12 @@ function Workspace({ onLocked }: WorkspaceProps) {
         sortBy={sortBy}
         onSortChange={setSortBy}
       />
-      <ItemInspector 
-      selectedId={selectedId}
-      onItemsChanged={refresh} 
-      onItemRemoved={handleItemRemoved}
+      <ItemInspector
+        selectedId={selectedId}
+        onItemsChanged={refresh}
+        onItemRemoved={handleItemRemoved}
+        onSelectItem={setSelectedId}
       />
-
     </div>
   );
 }

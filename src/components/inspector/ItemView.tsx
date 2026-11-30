@@ -1,28 +1,26 @@
-import { StarIcon, TrashIcon } from "@phosphor-icons/react";
 import type { VaultItemDetail } from "../../types/vault";
 import VaultIcon from "../VaultIcon";
 import InspectorHeader from "./InspectorHeader";
-import { moveToTrash, toggleFavorite } from "../../services/vaultService";
 import ViewLedger from "./ViewLedger";
+import InspectorCallout from "./InspectorCallout";
+import ItemActions from "./ItemActions";
+import TrashActions from "./TrashActions";
 
 type ItemViewProps = {
   detail: VaultItemDetail;
   onChanged: () => void;
   onRemoved: () => void;
+  onSelectItem: (id: string) => void;
 };
 
-//* View only and holds no password: it only arrives when the user presses the eye
-//* copy has its own backend funcitonality
-function ItemView({ detail, onChanged, onRemoved }: ItemViewProps) {
-  async function handleToggleFavorite() {
-    await toggleFavorite(detail.id);
-    onChanged();
-  }
-
-  async function handleMoveToTrash() {
-    await moveToTrash(detail.id);
-    onRemoved();
-  }
+//* View only and holds no password
+function ItemView({
+  detail,
+  onChanged,
+  onRemoved,
+  onSelectItem,
+}: ItemViewProps) {
+  const isInTrash = detail.deletedAt !== null;
 
   return (
     <>
@@ -39,35 +37,22 @@ function ItemView({ detail, onChanged, onRemoved }: ItemViewProps) {
         }
         subtitle="Login"
         actions={
-          <>
-            {/* edit mode will come later */}
-            <button type="button" className="btn btn-secondary">
-              Edit
-            </button>
-            <button
-              type="button"
-              title="Move to Trash"
-              className="icon-btn size-8"
-              onClick={handleMoveToTrash}
-            >
-              <TrashIcon size={18} />
-            </button>
-            <button
-              type="button"
-              title="Favorite"
-              aria-label="Favorite"
-              aria-pressed={detail.isFavorite}
-              className={`icon-btn size-8 ${detail.isFavorite ? "text-accent" : ""}`}
-              onClick={handleToggleFavorite}
-            >
-              <StarIcon
-                size={18}
-                weight={detail.isFavorite ? "fill" : "regular"}
-              />
-            </button>
-          </>
+          isInTrash ? (
+            <TrashActions
+              itemId={detail.id}
+              itemTitle={detail.title}
+              onRemoved={onRemoved}
+            />
+          ) : (
+            <ItemActions
+              detail={detail}
+              onChanged={onChanged}
+              onRemoved={onRemoved}
+            />
+          )
         }
       />
+      <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
       <ViewLedger detail={detail} />
     </>
   );

@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { CheckIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import StrengthMeter from "./StrengthMeter";
+import { evaluatePasswordStrength } from "../utils/passwordStrength";
 
 const MIN_LENGTH = 12;
 
@@ -72,7 +73,9 @@ function NewPasswordForm({
             {isLongEnough && <CheckIcon size={12} />}
             At least {MIN_LENGTH} characters
           </span>
-          <StrengthMeter password={password} />
+          {password !== "" && (
+            <StrengthMeter strength={evaluatePasswordStrength(password) }/>
+          )}
         </div>
       </label>
 

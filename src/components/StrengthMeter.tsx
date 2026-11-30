@@ -1,10 +1,10 @@
-import { evaluatePasswordStrength } from "../utils/passwordStrength";
+import type { StrengthSummary } from "../types/vault";
 
-function StrengthMeter({ password }: { password: string }) {
-  if (password === "") return null;
-
-  const { score, label, isWeak } = evaluatePasswordStrength(password);
-  const color = isWeak ? "bg-signal-warning" : "bg-accent";
+//* shows a strength result never computes it, doesn't use password just strngth
+function StrengthMeter({ strength }: { strength: StrengthSummary }) {
+  const isWeak = strength.score <= 2;
+  const barColor = isWeak ? "bg-signal-warning" : "bg-accent";
+  const textColor = isWeak ? "text-signal-warning" : "text-accent";
 
   return (
     <div className="flex items-center gap-2">
@@ -12,11 +12,11 @@ function StrengthMeter({ password }: { password: string }) {
         {[1, 2, 3, 4].map((bar) => (
           <div
             key={bar}
-            className={`h-1 w-5 rounded-micro ${bar <= score ? color : "bg-surface-subtle"}`}
+            className={`h-1 w-5 rounded-micro ${bar <= strength.score ? barColor : "bg-surface-subtle"}`}
           />
         ))}
       </div>
-      <span className="text-micro text-ink-secondary">{label}</span>
+      <span className={`text-micro ${textColor}`}>{strength.label}</span>
     </div>
   );
 }

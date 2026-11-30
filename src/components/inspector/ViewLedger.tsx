@@ -2,6 +2,8 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import type { VaultItemDetail } from "../../types/vault";
 import { openSafeWebsite } from "../../utils/vaultHelpers";
 import LedgerRow from "./LedgerRow";
+import PasswordRow from "./PasswordRow";
+import CopyValue from "./CopyValue";
 
 type ViewLedgerProps = {
   detail: VaultItemDetail;
@@ -14,9 +16,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-// Always 12 dots, whatever the password, so the mask doesn't leak its length
-const MASK_DOTS = Array.from({ length: 12 });
-
 // Empty fields keep their row, so nothing appears when the user presses Edit
 const NONE = <p className="leading-6 text-ink-muted">None</p>;
 
@@ -28,28 +27,20 @@ function ViewLedger({ detail }: ViewLedgerProps) {
       <div className="border-t border-border-inner">
         <LedgerRow label="Username">
           {detail.username ? (
-            <p className="truncate leading-6 select-text">{detail.username}</p>
+            <CopyValue key={detail.id} itemId={detail.id} field="username">
+              <span className="truncate">{detail.username}</span>
+            </CopyValue>
           ) : (
             NONE
           )}
         </LedgerRow>
         <LedgerRow label="Password">
-          {detail.strength ? (
-            <span
-              role="img"
-              aria-label="Hidden password"
-              className="flex h-6 items-center gap-1.5"
-            >
-              {MASK_DOTS.map((_, index) => (
-                <span
-                  key={index}
-                  className="size-1.5 rounded-full bg-ink-primary"
-                />
-              ))}
-            </span>
-          ) : (
-            NONE
-          )}
+          {/* key: a new item gets a fresh row, so it always starts hidden */}
+          <PasswordRow
+            key={detail.id}
+            itemId={detail.id}
+            strength={detail.strength}
+          />
         </LedgerRow>
         <LedgerRow label="Website">
           {detail.website ? (

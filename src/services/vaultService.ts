@@ -65,7 +65,8 @@ function updateFlags(items: VaultRecord[]): VaultRecord[] {
       item.deletedAt === null &&
       Boolean(item.password) &&
       (counts.get(item.password) ?? 0) > 1,
-    isWeak: evaluatePasswordStrength(item.password).isWeak,
+    isWeak:
+      Boolean(item.password) && evaluatePasswordStrength(item.password).isWeak,
   }));
 }
 
@@ -315,12 +316,13 @@ export async function lockVault(): Promise<void> {
 export async function copyItemSecret(
   id: string,
   field: "password" | "username",
-): Promise<void> {
+): Promise<number> {
   assertUnlocked();
   // TODO: Replace with Rust command that decrypts straight to OS clipboard & zeroizes buffer
   const item = mockDb.find((entry) => entry.id === id);
-  if (!item || !item[field]) return;
+  if (!item || !item[field]) throw new Error("Nothing to copy");
   await copyToClipboard(item[field]);
+  return mockSettings.clipboardClearSeconds;
 }
 
 export async function copyToClipboard(text: string): Promise<void> {

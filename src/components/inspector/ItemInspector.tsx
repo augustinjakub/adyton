@@ -8,12 +8,14 @@ type ItemInspectorProps = {
   selectedId: string | null;
   onItemsChanged: () => void;
   onItemRemoved: () => void;
+  onSelectItem: (id: string) => void;
 };
 
 function ItemInspector({
   selectedId,
   onItemsChanged,
   onItemRemoved,
+  onSelectItem,
 }: ItemInspectorProps) {
   const [detail, setDetail] = useState<VaultItemDetail | null>(null);
   //* Goes up only every change so the effect reloads the detail again
@@ -60,6 +62,7 @@ function ItemInspector({
           detail={detail}
           onChanged={handleChanged}
           onRemoved={onItemRemoved}
+          onSelectItem={onSelectItem}
         />
       </div>
     </div>
