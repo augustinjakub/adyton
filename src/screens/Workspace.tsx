@@ -48,8 +48,8 @@ function Workspace({ onLocked }: WorkspaceProps) {
     setSelection({ mode: "new" });
   }
 
-  function handleEdit(id: string) {
-    setSelection({ mode: "edit", id });
+  function handleEdit(id: string, withNewPassword: boolean) {
+    setSelection({ mode: "edit", id, withNewPassword });
   }
 
   function handleItemRemoved() {

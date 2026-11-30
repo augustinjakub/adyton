@@ -12,7 +12,7 @@ type ItemInspectorProps = {
   onItemsChanged: () => void;
   onItemRemoved: () => void;
   onSelectItem: (id: string) => void;
-  onEdit: (id: string) => void;
+  onEdit: (id: string, withNewPassword: boolean) => void;
   onCancel: () => void;
   onSaved: (id: string) => void;
 };
@@ -68,6 +68,7 @@ function ItemInspector({
           <ItemForm
           key={"new"}
             detail={null}
+            withNewPassword={false}
             onCancel={onCancel}
             onSaved={handleSaved}
             onSelectItem={onSelectItem}
@@ -95,6 +96,7 @@ function ItemInspector({
           <ItemForm
           key={detail.id}
             detail={detail}
+            withNewPassword={selection.withNewPassword}
             onCancel={onCancel}
             onSaved={handleSaved}
             onSelectItem={onSelectItem}
@@ -105,7 +107,8 @@ function ItemInspector({
             onChanged={handleChanged}
             onRemoved={onItemRemoved}
             onSelectItem={onSelectItem}
-            onEdit={() => onEdit(detail.id)}
+            onEdit={() => onEdit(detail.id, false)}
+            onGenerateNew={() => onEdit(detail.id, true)}
           />
         )}
       </div>

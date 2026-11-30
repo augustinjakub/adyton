@@ -11,7 +11,8 @@ type ItemViewProps = {
   onChanged: () => void;
   onRemoved: () => void;
   onSelectItem: (id: string) => void;
-  onEdit: () => void
+  onEdit: () => void;
+  onGenerateNew: () => void;
 };
 
 //* View only and holds no password
@@ -20,7 +21,8 @@ function ItemView({
   onChanged,
   onRemoved,
   onSelectItem,
-  onEdit
+  onEdit,
+  onGenerateNew,
 }: ItemViewProps) {
   const isInTrash = detail.deletedAt !== null;
 
@@ -55,7 +57,11 @@ function ItemView({
           )
         }
       />
-      <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
+      <InspectorCallout
+        detail={detail}
+        onSelectItem={onSelectItem}
+        onGenerateNew={onGenerateNew}
+      />
       <ViewLedger detail={detail} />
     </>
   );

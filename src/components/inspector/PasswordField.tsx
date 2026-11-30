@@ -7,11 +7,16 @@ import StrengthMeter from "../StrengthMeter";
 type PasswordFieldProps = {
   value: string;
   onChange: (password: string) => void;
+  startRevealed?: boolean;
 };
 
 // Shows and edits the password that ItemForm holds
-function PasswordField({ value, onChange }: PasswordFieldProps) {
-  const [isRevealed, setIsRevealed] = useState(false);
+function PasswordField({
+  value,
+  onChange,
+  startRevealed = false,
+}: PasswordFieldProps) {
+  const [isRevealed, setIsRevealed] = useState(startRevealed);
 
   async function handleGenerate() {
     // Randomness comes from the backend 

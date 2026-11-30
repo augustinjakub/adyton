@@ -1,6 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import {
   createVaultItem,
+  generatePassword,
   revealItemPassword,
   updateVaultItem,
 } from "../../services/vaultService";
@@ -14,6 +15,7 @@ import PasswordField from "./PasswordField";
 
 type ItemFormProps = {
   detail: VaultItemDetail | null; // null = a new item
+  withNewPassword: boolean;
   onCancel: () => void;
   onSaved: (id: string) => void;
   onSelectItem: (id: string) => void;
@@ -51,6 +53,7 @@ function getInitialFields(detail: VaultItemDetail | null): FormFields {
 // Edit and New share this form same header and rows
 function ItemForm({
   detail,
+  withNewPassword,
   onCancel,
   onSaved,
   onSelectItem,
@@ -59,21 +62,32 @@ function ItemForm({
   // The plaintext password lives only here, and only while the form is open
   const [password, setPassword] = useState("");
 
-  // Edit: decrypt this one password now, because the user pressed Edit
+  // Edit: fill the password field once, when the form opens
   useEffect(() => {
     if (detail === null) return;
 
     let ignore = false;
     async function loadPassword(id: string) {
-      const current = await revealItemPassword(id);
-      if (!ignore) setPassword(current);
+      let next: string;
+      if (withNewPassword) {
+        // "Generate new": the old password is never decrypted for the webview
+        next = await generatePassword({
+          kind: "passphrase",
+          wordCount: 4,
+          includeExtras: true,
+        });
+      } else {
+        // Edit: decrypt this one password, because the user pressed Edit
+        next = await revealItemPassword(id);
+      }
+      if (!ignore) setPassword(next);
     }
     loadPassword(detail.id);
 
     return () => {
       ignore = true;
     };
-  }, [detail]);
+  }, [detail, withNewPassword]);
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -161,7 +175,11 @@ function ItemForm({
           />
         </LedgerRow>
         <LedgerRow label="Password">
-          <PasswordField value={password} onChange={setPassword} />
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            startRevealed={withNewPassword}
+          />
         </LedgerRow>
         <LedgerRow label="Website">
           <input

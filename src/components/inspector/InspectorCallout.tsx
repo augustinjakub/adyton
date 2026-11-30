@@ -5,10 +5,15 @@ import type { VaultItemDetail } from "../../types/vault";
 type InspectorCalloutProps = {
   detail: VaultItemDetail;
   onSelectItem: (id: string) => void;
+  onGenerateNew?: () => void; // left out in edit mode, where shuffle is right there
 };
 
 // One warning line under the header
-function InspectorCallout({ detail, onSelectItem }: InspectorCalloutProps) {
+function InspectorCallout({
+  detail,
+  onSelectItem,
+  onGenerateNew,
+}: InspectorCalloutProps) {
   let message: ReactNode = null;
   if (detail.deletedAt !== null) {
     message = (
@@ -45,10 +50,22 @@ function InspectorCallout({ detail, onSelectItem }: InspectorCalloutProps) {
 
   if (message === null) return null;
 
+  // Trash is read-only, so only the reused and weak lines offer a fix
+  const canGenerate = detail.deletedAt === null && onGenerateNew !== undefined;
+
   return (
-    <p className="mb-5 border-l-2 border-signal-warning py-0.5 pl-3 text-label text-ink-secondary">
-      {message}
-    </p>
+    <div className="mb-5 flex items-center justify-between gap-4 border-l-2 border-signal-warning py-0.5 pl-3">
+      <p className="text-label text-ink-secondary">{message}</p>
+      {canGenerate && (
+        <button
+          type="button"
+          onClick={onGenerateNew}
+          className="shrink-0 cursor-pointer text-label font-medium text-signal-warning hover:underline"
+        >
+          Generate new
+        </button>
+      )}
+    </div>
   );
 }
 

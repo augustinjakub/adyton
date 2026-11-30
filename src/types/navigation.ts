@@ -12,5 +12,5 @@ export type AppPhase = "loading" | "no-vault" | "locked" | "unlocked";
 export type VaultSelection =
   | { mode: "none" }
   | { mode: "view"; id: string }
-  | { mode: "edit"; id: string }
+  | { mode: "edit"; id: string; withNewPassword: boolean }
   | { mode: "new" };
