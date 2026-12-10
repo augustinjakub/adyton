@@ -23,12 +23,24 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+getrandom = "0.3"
+aes-gcm = { version = "0.10", features = ["zeroize"] }
+zeroize = "1"
+argon2 = { version = "0.5", features = ["zeroize"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+# Argon2 is slow without optimisation (64 MiB x 3 passes). Compile only this
+# crate optimised in dev and tests; the result is the same, just faster.
+[profile.dev.package.argon2]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[dev-dependencies]
+hex = "0.4.3"

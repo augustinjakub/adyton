@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { INITIAL_MOCK_VAULT, type VaultRecord } from "../tmp-data/mockVault";
 import type {
   AppSettings,
@@ -13,8 +14,8 @@ import {
 
 import { generateRecoveryWords } from "../utils/bip39";
 
-// DEV: flip to test LockScreen / onboarding flows
-const DEV_START = "locked" as "unlocked" | "locked" | "no-vault";
+// Keep "no-vault" until B2: the start screen now comes from Rust, which has no vault file yet
+const DEV_START = "no-vault" as "unlocked" | "locked" | "no-vault";
 
 let mockDb = [...INITIAL_MOCK_VAULT];
 let clipboardClearTimer: number | undefined;
@@ -159,9 +160,9 @@ export async function deletePermanently(id: string): Promise<void> {
   mockDb = mockDb.filter((entry) => entry.id !== id);
 }
 
+// Rust: commands::get_vault_status. The answer is a VaultStatus from types.rs
 export async function getVaultStatus(): Promise<VaultStatus> {
-  // TODO: Replace with Rust command checking vault file existence + in-memory Vault Key
-  return { exists: vaultExists, isUnlocked };
+  return invoke<VaultStatus>("get_vault_status");
 }
 
 // Creating a vault takes two calls, so nothing is saved until the user has
