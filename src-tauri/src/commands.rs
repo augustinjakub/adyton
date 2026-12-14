@@ -15,7 +15,19 @@ pub fn get_vault_status(state: State<Mutex<AppState>>) -> Result<VaultStatus, St
     };
 
     Ok(VaultStatus {
-        exists: false, // B2: true when the vault file exists on disk
-        is_unlocked: app_state.is_unlocked,
+        exists: app_state.vault_path.exists(),
+        is_unlocked: app_state.vault_key.is_some(),
     })
+}
+
+#[tauri::command]
+pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
+    let mut app_state = match state.lock() {
+        Ok(guard) => guard,
+        Err(_) => return Err("App state is unavailable".to_string()),
+    };
+
+    // Dropping the old Some(key) wipes it (Zeroizing)
+    app_state.vault_key = None;
+    Ok(())
 }

@@ -283,8 +283,10 @@ export async function cancelRecovery(): Promise<void> {
   isRecoveryPending = false;
 }
 
+// Rust: commands::lock_vault drops (and wipes) the Vault Key.
+// The mock flags stay until B3 moves the items to Rust.
 export async function lockVault(): Promise<void> {
-  // TODO: Replace with Rust Vault Key zeroization in RAM
+  await invoke("lock_vault");
   isUnlocked = false;
   isRecoveryPending = false;
   isPasswordChangePending = false;

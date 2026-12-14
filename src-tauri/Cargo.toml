@@ -31,6 +31,7 @@ hkdf = "0.12"
 sha2 = "0.10"
 bip39 = { version = "2", features = ["zeroize"] }
 unicode-normalization = "0.1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
