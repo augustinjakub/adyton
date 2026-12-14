@@ -1,6 +1,8 @@
 // The vault file's header: everything needed to unlock, nothing secret.
 // One SQLite file holds this header and (from B3) the encrypted records.
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OpenFlags, params};
+use std::fs;
+use std::path::Path;
 
 use crate::crypto::Encrypted;
 
@@ -36,13 +38,6 @@ struct StoredHeader {
     recovery_ciphertext: Vec<u8>,
 }
 
-pub fn create_vault(connection: &mut Connection, header: &VaultHeader) -> Result<(), String> {
-    match write_header(connection, header) {
-        Ok(()) => Ok(()),
-        Err(_) => Err("Could not create the vault file".to_string()),
-    }
-}
-
 // Returns rusqlite's own error type, so ? works on every line
 fn write_header(connection: &mut Connection, header: &VaultHeader) -> rusqlite::Result<()> {
     // All or nothing: if a line fails, the dropped transaction is rolled back
@@ -63,6 +58,47 @@ fn write_header(connection: &mut Connection, header: &VaultHeader) -> rusqlite::
         ],
     )?;
     transaction.commit()
+}
+
+// New vault on disk: folder, file, header. Never over an existing file.
+pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<(), String> {
+    if path.exists() {
+        return Err("A vault already exists".to_string());
+    }
+
+    // The app data folder doesn't exist before the first vault
+    let folder = match path.parent() {
+        Some(folder) => folder,
+        None => return Err("Could not create the vault folder".to_string()),
+    };
+    if fs::create_dir_all(folder).is_err() {
+        return Err("Could not create the vault folder".to_string());
+    }
+
+    let mut connection = match Connection::open(path) {
+        Ok(connection) => connection,
+        Err(_) => return Err("Could not create the vault file".to_string()),
+    };
+
+    match write_header(&mut connection, header) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            // No file was there a moment ago, so this one is ours. An empty file
+            // would look like a damaged vault, so remove it (closed first, for Windows).
+            drop(connection);
+            let _ = fs::remove_file(path);
+            Err("Could not create the vault file".to_string())
+        }
+    }
+}
+
+// Unlock only opens: without the CREATE flag a missing file is an error,
+// not a new empty file that would then look like a damaged vault
+pub fn open_vault_file(path: &Path) -> Result<Connection, String> {
+    match Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE) {
+        Ok(connection) => Ok(connection),
+        Err(_) => Err("Could not open the vault file".to_string()),
+    }
 }
 
 pub fn read_header(connection: &Connection) -> Result<VaultHeader, String> {
@@ -142,12 +178,55 @@ mod tests {
 
     fn new_vault() -> Connection {
         let mut connection = Connection::open_in_memory().unwrap();
-        create_vault(&mut connection, &sample_header()).unwrap();
+        write_header(&mut connection, &sample_header()).unwrap();
         connection
     }
 
+    // A fresh folder in the OS temp dir, so the test also creates the folder
+    fn temp_vault_path() -> std::path::PathBuf {
+        let mut name = [0u8; 8];
+        crate::crypto::fill_random(&mut name).unwrap();
+        std::env::temp_dir()
+            .join(format!("adyton-test-{}", hex::encode(name)))
+            .join("vault.db")
+    }
+
     #[test]
-    fn read_header_gives_back_what_create_vault_wrote() {
+    fn create_vault_file_makes_the_folder_and_a_readable_vault() {
+        let path = temp_vault_path();
+
+        create_vault_file(&path, &sample_header()).unwrap();
+        let header = read_header(&Connection::open(&path).unwrap()).unwrap();
+
+        assert_eq!(header.salt, sample_header().salt);
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn create_vault_file_never_overwrites_a_file() {
+        let path = temp_vault_path();
+        create_vault_file(&path, &sample_header()).unwrap();
+
+        let result = create_vault_file(&path, &sample_header());
+
+        assert!(result.is_err());
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn open_vault_file_never_creates_a_missing_file() {
+        let path = temp_vault_path();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+
+        let result = open_vault_file(&path);
+
+        assert!(result.is_err());
+        assert!(!path.exists());
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn read_header_gives_back_what_write_header_wrote() {
         let connection = new_vault();
         let expected = sample_header();
 
@@ -167,16 +246,16 @@ mod tests {
     }
 
     #[test]
-    fn create_vault_never_overwrites_an_existing_vault() {
+    fn write_header_never_overwrites_an_existing_vault() {
         let mut connection = new_vault();
 
-        let result = create_vault(&mut connection, &sample_header());
+        let result = write_header(&mut connection, &sample_header());
 
         assert!(result.is_err());
     }
 
     #[test]
-    fn read_header_fails_on_an_empty_file() {
+    fn read_header_fails_on_an_empty_database() {
         let connection = Connection::open_in_memory().unwrap();
 
         assert!(read_header(&connection).is_err());

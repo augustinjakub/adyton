@@ -1,6 +1,7 @@
-// The structs that cross the IPC boundary, one per type in src/types/vault.ts.
+// The structs that cross the IPC boundary, in both directions (see vault.ts).
 // Only what is listed here can ever reach the webview.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use zeroize::Zeroize;
 
 // camelCase so the JSON keys match TS: is_unlocked -> isUnlocked
 #[derive(Serialize)]
@@ -8,4 +9,18 @@ use serde::Serialize;
 pub struct VaultStatus {
     pub exists: bool,
     pub is_unlocked: bool,
+}
+
+// Comes in from the webview: one answer of the 3-word check
+#[derive(Deserialize)]
+pub struct WordCheck {
+    pub position: usize,
+    pub word: String,
+}
+
+// Recovery words are part of the secret: wipe them however the command ends
+impl Drop for WordCheck {
+    fn drop(&mut self) {
+        self.word.zeroize();
+    }
 }

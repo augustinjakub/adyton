@@ -1,11 +1,14 @@
 // Every function the webview may call. One per function in vaultService.ts.
+use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::State;
 use zeroize::Zeroizing;
 
 use crate::crypto;
+use crate::slots;
 use crate::state::{AppState, PendingSetup};
-use crate::types::VaultStatus;
+use crate::types::{VaultStatus, WordCheck};
+use crate::vault_file::{self, VaultHeader};
 
 #[tauri::command]
 pub fn get_vault_status(state: State<Mutex<AppState>>) -> Result<VaultStatus, String> {
@@ -63,6 +66,106 @@ pub fn start_vault_setup(
     Ok(words.to_vec())
 }
 
+// Ok(false) = wrong words or no setup in progress; Err = the file couldn't be written
+#[tauri::command]
+pub fn finish_vault_setup(
+    state: State<Mutex<AppState>>,
+    checks: Vec<WordCheck>,
+) -> Result<bool, String> {
+    let mut app_state = match state.lock() {
+        Ok(guard) => guard,
+        Err(_) => return Err("App state is unavailable".to_string()),
+    };
+
+    let pending = match &app_state.pending_setup {
+        Some(pending) => pending,
+        None => return Ok(false),
+    };
+
+    let words = crypto::entropy_to_words(&pending.entropy)?;
+    if !are_checks_correct(&checks, &words) {
+        // The pending setup stays, so the user can try again
+        return Ok(false);
+    }
+
+    let vault_key = crypto::generate_key()?;
+    let recovery_key = crypto::derive_recovery_key(&pending.entropy)?;
+    let header = VaultHeader {
+        salt: pending.salt,
+        master_slot: slots::wrap_vault_key(
+            &pending.master_key,
+            &vault_key,
+            slots::MASTER_SLOT_LABEL,
+        )?,
+        recovery_slot: slots::wrap_vault_key(
+            &recovery_key,
+            &vault_key,
+            slots::RECOVERY_SLOT_LABEL,
+        )?,
+    };
+    vault_file::create_vault_file(&app_state.vault_path, &header)?;
+
+    // Only now does the vault exist: unlock it and wipe the pending keys
+    app_state.vault_key = Some(vault_key);
+    app_state.pending_setup = None;
+    Ok(true)
+}
+
+// Exactly 3 different positions, so an empty or repeated list can't skip the check
+fn are_checks_correct(checks: &[WordCheck], words: &[String]) -> bool {
+    if checks.len() != 3 {
+        return false;
+    }
+
+    let mut positions = HashSet::new();
+    for check in checks {
+        // insert returns false if the position was already there
+        if !positions.insert(check.position) {
+            return false;
+        }
+        // Bounds first: words[30] would panic
+        if check.position >= words.len() {
+            return false;
+        }
+        // trim() only borrows, and the comparison makes no lower-cased copy
+        let typed_word = check.word.trim();
+        if !typed_word.eq_ignore_ascii_case(&words[check.position]) {
+            return false;
+        }
+    }
+    true
+}
+
+// Ok(false) = wrong password; Err = no vault file or a damaged one.
+// (async): Argon2id again, off the main thread
+#[tauri::command(async)]
+pub fn unlock_vault(
+    state: State<Mutex<AppState>>,
+    master_password: String,
+) -> Result<bool, String> {
+    // A secret from IPC: wrapped on the first line, so this copy gets wiped
+    let master_password = Zeroizing::new(master_password);
+
+    let mut app_state = match state.lock() {
+        Ok(guard) => guard,
+        Err(_) => return Err("App state is unavailable".to_string()),
+    };
+
+    let connection = vault_file::open_vault_file(&app_state.vault_path)?;
+    let header = vault_file::read_header(&connection)?;
+
+    let master_key = crypto::derive_master_key(&master_password, &header.salt)?;
+    // The GCM tag is the password check: a wrong password gives a wrong key,
+    // and the slot doesn't open. No attempt counter: every try costs an Argon2id run.
+    match slots::unwrap_vault_key(&master_key, &header.master_slot, slots::MASTER_SLOT_LABEL) {
+        Ok(vault_key) => {
+            app_state.vault_key = Some(vault_key);
+            Ok(true)
+        }
+        Err(_) => Ok(false),
+    }
+}
+
 #[tauri::command]
 pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
     let mut app_state = match state.lock() {
@@ -74,4 +177,57 @@ pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
     app_state.vault_key = None;
     app_state.pending_setup = None;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(position: usize, word: &str) -> WordCheck {
+        WordCheck {
+            position,
+            word: word.to_string(),
+        }
+    }
+
+    fn sample_words() -> Vec<String> {
+        let mut words = Vec::new();
+        for index in 0..24 {
+            words.push(format!("word{index}"));
+        }
+        words
+    }
+
+    #[test]
+    fn are_checks_correct_accepts_three_right_words_ignoring_spaces_and_case() {
+        let checks = [check(0, " WORD0 "), check(5, "word5"), check(23, "Word23")];
+
+        assert!(are_checks_correct(&checks, &sample_words()));
+    }
+
+    #[test]
+    fn are_checks_correct_refuses_a_wrong_word() {
+        let checks = [check(0, "word0"), check(5, "word6"), check(23, "word23")];
+
+        assert!(!are_checks_correct(&checks, &sample_words()));
+    }
+
+    #[test]
+    fn are_checks_correct_refuses_an_empty_list() {
+        assert!(!are_checks_correct(&[], &sample_words()));
+    }
+
+    #[test]
+    fn are_checks_correct_refuses_the_same_position_three_times() {
+        let checks = [check(0, "word0"), check(0, "word0"), check(0, "word0")];
+
+        assert!(!are_checks_correct(&checks, &sample_words()));
+    }
+
+    #[test]
+    fn are_checks_correct_refuses_a_position_past_the_end_without_panicking() {
+        let checks = [check(0, "word0"), check(5, "word5"), check(24, "word24")];
+
+        assert!(!are_checks_correct(&checks, &sample_words()));
+    }
 }

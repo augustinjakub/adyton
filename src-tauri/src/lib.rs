@@ -29,6 +29,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_vault_status,
             commands::start_vault_setup,
+            commands::finish_vault_setup,
+            commands::unlock_vault,
             commands::lock_vault
         ])
         .run(tauri::generate_context!())

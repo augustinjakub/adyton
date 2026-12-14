@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { INITIAL_MOCK_VAULT, type VaultRecord } from "../tmp-data/mockVault";
+import type { VaultRecord } from "../tmp-data/mockVault";
 import type {
   AppSettings,
   VaultItemDetail,
@@ -12,22 +12,18 @@ import {
   generatePassphrase,
 } from "../utils/passwordStrength";
 
-// Keep "no-vault" until B2: the start screen now comes from Rust, which has no vault file yet
-const DEV_START = "no-vault" as "unlocked" | "locked" | "no-vault";
-
-let mockDb = [...INITIAL_MOCK_VAULT];
+// The vault itself lives in Rust now (start screen, setup, unlock, lock).
+// Bridge until B3/B4: the mock still holds the items (empty after every start),
+// plus the password and words for mock password change and recovery.
+let mockDb: VaultRecord[] = [];
 let clipboardClearTimer: number | undefined;
-let isUnlocked = DEV_START === "unlocked";
-let vaultExists = DEV_START !== "no-vault";
-let mockMasterPassword = "leatherJACKET";
+let isUnlocked = false;
+let mockMasterPassword = "";
 let mockSettings: AppSettings = {
   autoLockMinutes: 5,
   clipboardClearSeconds: 30,
 };
-let mockRecoveryWords =
-  "royal negative napkin crystal action sport broccoli frown swear pistol tooth unaware spawn tennis plug rule leg agent pumpkin aim surge injury pelican random".split(
-    " ",
-  );
+let mockRecoveryWords: string[] = [];
 
 function assertUnlocked(): void {
   if (!isUnlocked) throw new Error("Vault is locked");
@@ -163,52 +159,35 @@ export async function getVaultStatus(): Promise<VaultStatus> {
   return invoke<VaultStatus>("get_vault_status");
 }
 
-// Creating a vault takes two calls, so nothing is saved until the user has
-// proven they wrote the recovery phrase down. If the app crashes in between,
-// the pending setup is lost with the RAM and no half-made vault is left behind.
-let pendingSetup: { masterPassword: string; words: string[] } | null = null;
-
-// Rust: commands::start_vault_setup (checks, Argon2id, real BIP-39 words; the
-// keys stay pending in Rust). The mock keeps a copy until finish moves to Rust
+// Rust: commands::start_vault_setup (checks, Argon2id, real BIP-39 words).
+// Nothing is saved until finish: the pending keys live in Rust.
+// Bridge: the mock keeps the password and words for its password change and
+// recovery (until B4).
 export async function startVaultSetup(
   masterPassword: string,
 ): Promise<string[]> {
   const words = await invoke<string[]>("start_vault_setup", { masterPassword });
-  pendingSetup = { masterPassword, words };
+  mockMasterPassword = masterPassword;
+  mockRecoveryWords = words;
   return words;
 }
 
+// Rust: commands::finish_vault_setup checks the 3 words and writes the vault file
 export async function finishVaultSetup(
   checks: { position: number; word: string }[],
 ): Promise<boolean> {
-  // TODO: Rust - compare the words, write the vault file, zeroize the pending setup
-  if (pendingSetup === null) return false;
-
-  // Exactly 3 different positions, so an empty list can't skip the check.
-  const positions = new Set(checks.map((check) => check.position));
-  if (checks.length !== 3 || positions.size !== 3) return false;
-
-  const words = pendingSetup.words;
-  const allCorrect = checks.every(
-    (check) => check.word.trim().toLowerCase() === words[check.position],
-  );
-  if (!allCorrect) return false;
-
-  // Only now does the vault exist.
-  vaultExists = true;
-  isUnlocked = true;
-  mockMasterPassword = pendingSetup.masterPassword;
-  mockRecoveryWords = words;
-  mockDb = [];
-  pendingSetup = null;
-  return true;
+  const isCreated = await invoke<boolean>("finish_vault_setup", { checks });
+  if (isCreated) isUnlocked = true;
+  return isCreated;
 }
 
+// Rust: commands::unlock_vault (Argon2id, then try to open the Master Slot)
 export async function unlockVault(masterPassword: string): Promise<boolean> {
-  // TODO: Replace with Rust Argon2id Master Slot decryption
-  // Compared exactly as typed: a master password is never trimmed
-  const isValid = vaultExists && masterPassword === mockMasterPassword;
-  isUnlocked = isValid;
+  const isValid = await invoke<boolean>("unlock_vault", { masterPassword });
+  if (isValid) {
+    isUnlocked = true;
+    mockMasterPassword = masterPassword;
+  }
   return isValid;
 }
 
@@ -250,9 +229,10 @@ let isRecoveryPending = false;
 export async function startRecovery(words: string[]): Promise<boolean> {
   // TODO: Rust - HKDF-SHA256(BIP-39 entropy) → Recovery Key, unwrap the
   // Vault Key from the Recovery Slot, keep it pending in RAM only
-  if (!vaultExists || words.length !== 24) return false;
+  // No vault made in this session: the list is empty, so nothing matches
+  if (words.length !== 24) return false;
 
-  // Same check as finishVaultSetup: word by word, in order
+  // Word by word, in order (Rust will check the BIP-39 checksum instead)
   isRecoveryPending = words.every(
     (word, index) => word.trim().toLowerCase() === mockRecoveryWords[index],
   );
