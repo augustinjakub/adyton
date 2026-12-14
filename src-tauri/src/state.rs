@@ -7,4 +7,13 @@ pub struct AppState {
     pub vault_path: PathBuf,
     // Some = unlocked. Setting it to None drops the key, which wipes it.
     pub vault_key: Option<Zeroizing<[u8; 32]>>,
+    // Between start and finish of onboarding; RAM only, nothing on disk yet
+    pub pending_setup: Option<PendingSetup>,
+}
+
+// The words aren't stored: finish recomputes them from the entropy
+pub struct PendingSetup {
+    pub salt: [u8; 16],
+    pub master_key: Zeroizing<[u8; 32]>,
+    pub entropy: Zeroizing<[u8; 32]>,
 }

@@ -22,11 +22,13 @@ pub fn run() {
             app.manage(Mutex::new(AppState {
                 vault_path,
                 vault_key: None, // every start is locked
+                pending_setup: None,
             }));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_vault_status,
+            commands::start_vault_setup,
             commands::lock_vault
         ])
         .run(tauri::generate_context!())

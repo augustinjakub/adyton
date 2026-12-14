@@ -12,8 +12,6 @@ import {
   generatePassphrase,
 } from "../utils/passwordStrength";
 
-import { generateRecoveryWords } from "../utils/bip39";
-
 // Keep "no-vault" until B2: the start screen now comes from Rust, which has no vault file yet
 const DEV_START = "no-vault" as "unlocked" | "locked" | "no-vault";
 
@@ -170,16 +168,12 @@ export async function getVaultStatus(): Promise<VaultStatus> {
 // the pending setup is lost with the RAM and no half-made vault is left behind.
 let pendingSetup: { masterPassword: string; words: string[] } | null = null;
 
+// Rust: commands::start_vault_setup (checks, Argon2id, real BIP-39 words; the
+// keys stay pending in Rust). The mock keeps a copy until finish moves to Rust
 export async function startVaultSetup(
   masterPassword: string,
 ): Promise<string[]> {
-  // TODO: Rust - Argon2id + BIP-39 entropy, kept in RAM only (zeroized on cancel)
-  // Never over an existing vault: start + finish would replace it with an empty one
-  if (vaultExists) throw new Error("A vault already exists");
-  if (masterPassword.length < 12) {
-    throw new Error("Master password must be at least 12 characters");
-  }
-  const words = generateRecoveryWords();
+  const words = await invoke<string[]>("start_vault_setup", { masterPassword });
   pendingSetup = { masterPassword, words };
   return words;
 }
