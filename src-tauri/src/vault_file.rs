@@ -46,8 +46,15 @@ struct StoredHeader {
     recovery_ciphertext: Vec<u8>,
 }
 
+// SQLite only marks a deleted row's space as free; with this on it overwrites it with zeros.
+// The setting belongs to the connection, not the file, so every open sets it again.
+fn turn_on_secure_delete(connection: &Connection) -> rusqlite::Result<()> {
+    connection.execute_batch("PRAGMA secure_delete = ON")
+}
+
 // Returns rusqlite's own error type, so ? works on every line
 fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlite::Result<()> {
+    turn_on_secure_delete(connection)?;
     // All or nothing: if a line fails, the dropped transaction is rolled back
     let transaction = connection.transaction()?;
     // Fails if the table exists, so an existing vault is never overwritten
@@ -105,8 +112,12 @@ pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection
 // Unlock only opens: without the CREATE flag a missing file is an error,
 // not a new empty file that would then look like a damaged vault
 pub fn open_vault_file(path: &Path) -> Result<Connection, String> {
-    match Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE) {
-        Ok(connection) => Ok(connection),
+    let connection = match Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE) {
+        Ok(connection) => connection,
+        Err(_) => return Err("Could not open the vault file".to_string()),
+    };
+    match turn_on_secure_delete(&connection) {
+        Ok(()) => Ok(connection),
         Err(_) => Err("Could not open the vault file".to_string()),
     }
 }
@@ -232,6 +243,53 @@ mod tests {
 
         assert!(result.is_err());
         assert!(!path.exists());
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    fn secure_delete_setting(connection: &Connection) -> i64 {
+        connection
+            .query_row("PRAGMA secure_delete", [], |row| row.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn create_and_open_both_turn_on_secure_delete() {
+        let path = temp_vault_path();
+
+        let created = create_vault_file(&path, &sample_header()).unwrap();
+        assert_eq!(secure_delete_setting(&created), 1);
+        drop(created);
+
+        let opened = open_vault_file(&path).unwrap();
+        assert_eq!(secure_delete_setting(&opened), 1);
+        drop(opened);
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_deleted_row_does_not_stay_in_the_file() {
+        let path = temp_vault_path();
+        let marker = vec![0xABu8; 300];
+        let connection = create_vault_file(&path, &sample_header()).unwrap();
+        connection
+            .execute(
+                "INSERT INTO items (id, nonce, ciphertext) VALUES ('a', x'00', ?1)",
+                params![marker],
+            )
+            .unwrap();
+        drop(connection);
+        // First prove the test can see the bytes at all
+        let before = fs::read(&path).unwrap();
+        assert!(before.windows(300).any(|window| window == marker));
+
+        let connection = open_vault_file(&path).unwrap();
+        connection
+            .execute("DELETE FROM items WHERE id = 'a'", [])
+            .unwrap();
+        drop(connection);
+
+        let after = fs::read(&path).unwrap();
+        assert!(!after.windows(300).any(|window| window == marker));
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

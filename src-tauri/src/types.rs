@@ -1,7 +1,7 @@
 // The structs that cross the IPC boundary, in both directions (see vault.ts).
 // Only what is listed here can ever reach the webview.
 use serde::{Deserialize, Serialize};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 // camelCase so the JSON keys match TS: is_unlocked -> isUnlocked
 #[derive(Serialize)]
@@ -11,11 +11,65 @@ pub struct VaultStatus {
     pub is_unlocked: bool,
 }
 
-// Goes out in the item detail (Step 4). Only score and label: see strength.rs
+// Goes out in the item detail. Only score and label: see strength.rs
 #[derive(Serialize)]
 pub struct StrengthSummary {
     pub score: u8,
     pub label: String,
+}
+
+// Out, for the list. No password and no notes: the list never needs them
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultItemSummary {
+    pub id: String,
+    pub title: String,
+    pub username: String,
+    pub website: String,
+    pub is_favorite: bool,
+    pub is_reused: bool,
+    pub is_weak: bool,
+    pub updated_at: i64,
+    pub deleted_at: Option<i64>, // None -> null in JS
+}
+
+// Out, for the inspector: the summary fields again (Rust has no TS `&`) plus the
+// details. Still no password field, so serde can't send one by mistake.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultItemDetail {
+    pub id: String,
+    pub title: String,
+    pub username: String,
+    pub website: String,
+    pub is_favorite: bool,
+    pub is_reused: bool,
+    pub is_weak: bool,
+    pub updated_at: i64,
+    pub deleted_at: Option<i64>,
+    pub notes: String,
+    pub created_at: i64,
+    pub strength: Option<StrengthSummary>, // None = the item has no password
+    pub reused_with: Vec<ReusedSibling>,
+}
+
+// Another item with the same password: only what the callout shows
+#[derive(Serialize)]
+pub struct ReusedSibling {
+    pub id: String,
+    pub title: String,
+}
+
+// In, from the item form. Holds the typed password: every field is wiped on drop
+#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultItemInput {
+    pub title: String,
+    pub username: String,
+    pub password: String,
+    pub website: String,
+    pub notes: String,
+    pub is_favorite: bool,
 }
 
 // Comes in from the webview: one answer of the 3-word check

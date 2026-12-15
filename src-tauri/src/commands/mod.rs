@@ -1,3 +1,4 @@
 // Every function the webview may call, one file per topic.
 // mod.rs is the folder's entry file (like index.ts): it lists the files inside.
+pub mod items;
 pub mod vault;

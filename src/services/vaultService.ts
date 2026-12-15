@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { VaultRecord } from "../tmp-data/mockVault";
 import type {
   AppSettings,
   VaultItemDetail,
@@ -7,15 +6,11 @@ import type {
   VaultItemSummary,
   VaultStatus,
 } from "../types/vault";
-import {
-  evaluatePasswordStrength,
-  generatePassphrase,
-} from "../utils/passwordStrength";
+import { generatePassphrase } from "../utils/passwordStrength";
 
-// The vault itself lives in Rust now (start screen, setup, unlock, lock).
-// Bridge until B3/B4: the mock still holds the items (empty after every start),
-// plus the password and words for mock password change and recovery.
-let mockDb: VaultRecord[] = [];
+// The vault and its items live in Rust. Bridge until B4/B5: the unlocked flag for
+// settings and the mock password change, the password and words for mock password
+// change and recovery, the TS clipboard and generator, and the mock settings.
 let clipboardClearTimer: number | undefined;
 let isUnlocked = false;
 let mockMasterPassword = "";
@@ -29,129 +24,59 @@ function assertUnlocked(): void {
   if (!isUnlocked) throw new Error("Vault is locked");
 }
 
-// Other items (not in Trash) with the same password. Computed on every read,
-// never stored, so no change to the vault can forget to update it
-function findReusedWith(item: VaultRecord): VaultRecord[] {
-  if (item.deletedAt !== null || item.password === "") return [];
-  return mockDb.filter(
-    (other) =>
-      other.id !== item.id &&
-      other.deletedAt === null &&
-      other.password === item.password,
-  );
-}
-
-// An empty password isn't weak, it's missing
-function isWeakPassword(password: string): boolean {
-  return password !== "" && evaluatePasswordStrength(password).score <= 2;
-}
-
-function toSummary(item: VaultRecord): VaultItemSummary {
-  return {
-    id: item.id,
-    title: item.title,
-    username: item.username,
-    website: item.website,
-    isFavorite: item.isFavorite,
-    isReused: findReusedWith(item).length > 0,
-    isWeak: isWeakPassword(item.password),
-    updatedAt: item.updatedAt,
-    deletedAt: item.deletedAt,
-  };
-}
-
+// Rust: commands::items::get_vault_summaries decrypts every record and computes
+// isWeak / isReused there. No password or notes ever reach the list.
 export async function getVaultSummaries(): Promise<VaultItemSummary[]> {
-  assertUnlocked();
-  return mockDb.map(toSummary);
+  return invoke<VaultItemSummary[]>("get_vault_summaries");
 }
 
+// Rust: commands::items::get_vault_item_detail. null = no item with this id.
+// The Rust struct has no password field, so the detail can't carry one.
 export async function getVaultItemDetail(
   id: string,
 ): Promise<VaultItemDetail | null> {
-  assertUnlocked();
-  const item = mockDb.find((entry) => entry.id === id);
-  if (!item) return null;
-
-  const reusedWith = findReusedWith(item).map((other) => ({
-    id: other.id,
-    title: other.title,
-  }));
-
-  // null = the item has no password
-  const strength =
-    item.password === "" ? null : evaluatePasswordStrength(item.password);
-
-  //* Allow-list: every field is named, so the password can't slip through
-  // TODO: Rust - decrypt this one record, return everything except the password
-  return {
-    ...toSummary(item),
-    notes: item.notes,
-    createdAt: item.createdAt,
-    strength,
-    reusedWith,
-  };
+  return invoke<VaultItemDetail | null>("get_vault_item_detail", { id });
 }
 
-// The only way a plaintext password reaches the frontend: the user pressed
-// the eye (later also Edit). Copying never needs it (copyItemSecret).
+// Rust: commands::items::reveal_item_password. The only way a stored password
+// reaches the frontend: the user pressed the eye (later also Edit).
 export async function revealItemPassword(id: string): Promise<string> {
-  assertUnlocked();
-  // TODO: Rust - decrypt only this record and return only its password
-  const item = mockDb.find((entry) => entry.id === id);
-  if (!item) throw new Error("Item not found");
-  return item.password;
+  return invoke<string>("reveal_item_password", { id });
 }
 
-// Returns the new item's id, the only thing the form needs to show it
+// Rust: commands::items::create_vault_item (UUID, fresh nonce, id as AAD).
+// Returns the new item's id, the only thing the form needs to show it.
 export async function createVaultItem(input: VaultItemInput): Promise<string> {
-  assertUnlocked();
-  const now = Date.now();
-  const created: VaultRecord = {
-    ...input,
-    id: crypto.randomUUID(),
-    createdAt: now,
-    updatedAt: now,
-    deletedAt: null,
-  };
-  mockDb = [created, ...mockDb];
-  return created.id;
+  return invoke<string>("create_vault_item", { input });
 }
 
+// Rust: commands::items::update_vault_item. Replaces the whole record (the form
+// always sends every field), re-encrypted with a fresh nonce.
 export async function updateVaultItem(
   id: string,
   input: VaultItemInput,
 ): Promise<void> {
-  assertUnlocked();
-  mockDb = mockDb.map((entry) =>
-    entry.id === id ? { ...entry, ...input, updatedAt: Date.now() } : entry,
-  );
+  await invoke("update_vault_item", { id, input });
 }
 
-// A star is a preference, not a change to the login, so updatedAt stays
+// Rust: commands::items::toggle_favorite. A star is a preference, not a change
+// to the login, so updatedAt stays.
 export async function toggleFavorite(id: string): Promise<void> {
-  assertUnlocked();
-  mockDb = mockDb.map((entry) =>
-    entry.id === id ? { ...entry, isFavorite: !entry.isFavorite } : entry,
-  );
+  await invoke("toggle_favorite", { id });
 }
 
+// Rust: commands::items::move_to_trash / restore_from_trash set / clear deletedAt
 export async function moveToTrash(id: string): Promise<void> {
-  assertUnlocked();
-  mockDb = mockDb.map((entry) =>
-    entry.id === id ? { ...entry, deletedAt: Date.now() } : entry,
-  );
+  await invoke("move_to_trash", { id });
 }
 
 export async function restoreFromTrash(id: string): Promise<void> {
-  assertUnlocked();
-  mockDb = mockDb.map((entry) =>
-    entry.id === id ? { ...entry, deletedAt: null } : entry,
-  );
+  await invoke("restore_from_trash", { id });
 }
 
+// Rust: commands::items::delete_permanently deletes the row
 export async function deletePermanently(id: string): Promise<void> {
-  assertUnlocked();
-  mockDb = mockDb.filter((entry) => entry.id !== id);
+  await invoke("delete_permanently", { id });
 }
 
 // Rust: commands::get_vault_status. The answer is a VaultStatus from types.rs
@@ -271,11 +196,17 @@ export async function copyItemSecret(
   id: string,
   field: "password" | "username",
 ): Promise<number> {
-  assertUnlocked();
-  // TODO: Replace with Rust command that decrypts straight to OS clipboard & zeroizes buffer
-  const item = mockDb.find((entry) => entry.id === id);
-  if (!item || !item[field]) throw new Error("Nothing to copy");
-  await copyToClipboard(item[field]);
+  // Bridge until B5: Rust gives the value and TS copies it. B5: Rust writes the
+  // OS clipboard itself, so a copied password never reaches JS
+  let text = "";
+  if (field === "password") {
+    text = await revealItemPassword(id);
+  } else {
+    const detail = await getVaultItemDetail(id);
+    if (detail !== null) text = detail.username;
+  }
+  if (!text) throw new Error("Nothing to copy");
+  await copyToClipboard(text);
   return mockSettings.clipboardClearSeconds;
 }
 

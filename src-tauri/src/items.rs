@@ -12,6 +12,9 @@ const READ_FAILED: &str = "Could not read the vault";
 const SAVE_FAILED: &str = "Could not save the item";
 const NOT_FOUND: &str = "Item not found";
 
+// Records are padded to a multiple of this, so the file shows only a size class
+const PADDING_BLOCK: usize = 256;
+
 // One item after decryption. It never crosses IPC as it is: the commands
 // copy only the allowed fields into the types in types.rs.
 // ZeroizeOnDrop: every field is wiped when the item is dropped, fields added later too
@@ -129,8 +132,20 @@ fn encrypt_item(key: &[u8; 32], id: &str, item: &StoredItem) -> Result<Encrypted
         Ok(json) => Zeroizing::new(json),
         Err(_) => return Err(SAVE_FAILED.to_string()),
     };
+    let padded = pad_json(&json);
     // The id as AAD: this ciphertext only decrypts in the row with this id
-    crypto::encrypt(key, &json, id.as_bytes())
+    crypto::encrypt(key, &padded, id.as_bytes())
+}
+
+// AES-GCM hides content, not length. Spaces up to the next multiple of 256 bytes;
+// JSON allows spaces after the value, so serde_json reads it back unchanged.
+fn pad_json(json: &[u8]) -> Zeroizing<Vec<u8>> {
+    let padded_length = json.len().div_ceil(PADDING_BLOCK) * PADDING_BLOCK;
+    // Full capacity up front: a Vec that grows moves and leaves an unwiped copy behind
+    let mut padded = Zeroizing::new(Vec::with_capacity(padded_length));
+    padded.extend_from_slice(json);
+    padded.resize(padded_length, b' ');
+    padded
 }
 
 fn decrypt_item(
@@ -284,6 +299,50 @@ mod tests {
 
         assert!(!contains(&row.ciphertext, b"correct-horse-battery"));
         assert!(!contains(&row.ciphertext, b"GitHub"));
+    }
+
+    #[test]
+    fn pad_json_rounds_up_to_the_next_block_with_spaces() {
+        assert_eq!(pad_json(b"{}").len(), 256);
+        assert_eq!(pad_json(&[b' '; 256]).len(), 256);
+        assert_eq!(pad_json(&[b' '; 257]).len(), 512);
+
+        let padded = pad_json(b"{}");
+        assert_eq!(&padded[..2], b"{}");
+        assert!(padded[2..].iter().all(|byte| *byte == b' '));
+    }
+
+    #[test]
+    fn items_of_different_sizes_give_the_same_ciphertext_length() {
+        let connection = empty_items_table();
+        let short_id = insert_item(&connection, &KEY, &sample_item("X")).unwrap();
+        let long_id = insert_item(&connection, &KEY, &sample_item("A longer title")).unwrap();
+
+        let short_row = read_row(&connection, &short_id).unwrap();
+        let long_row = read_row(&connection, &long_id).unwrap();
+
+        // 256 bytes of padded JSON + the 16-byte GCM tag
+        assert_eq!(short_row.ciphertext.len(), 256 + 16);
+        assert_eq!(long_row.ciphertext.len(), 256 + 16);
+    }
+
+    // Records saved before padding existed (B3 Steps 1-6) must still open
+    #[test]
+    fn a_record_saved_without_padding_still_reads() {
+        let connection = empty_items_table();
+        let id = "old-record";
+        let json = serde_json::to_vec(&sample_item("GitHub")).unwrap();
+        let encrypted = crypto::encrypt(&KEY, &json, id.as_bytes()).unwrap();
+        connection
+            .execute(
+                "INSERT INTO items (id, nonce, ciphertext) VALUES (?1, ?2, ?3)",
+                params![id, encrypted.nonce, encrypted.ciphertext],
+            )
+            .unwrap();
+
+        let item = read_item(&connection, &KEY, id).unwrap().unwrap();
+
+        assert_eq!(item.title, "GitHub");
     }
 
     // ZeroizeOnDrop runs this same zeroize() when an item is dropped

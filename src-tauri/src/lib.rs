@@ -33,7 +33,16 @@ pub fn run() {
             commands::vault::start_vault_setup,
             commands::vault::finish_vault_setup,
             commands::vault::unlock_vault,
-            commands::vault::lock_vault
+            commands::vault::lock_vault,
+            commands::items::create_vault_item,
+            commands::items::get_vault_summaries,
+            commands::items::get_vault_item_detail,
+            commands::items::reveal_item_password,
+            commands::items::update_vault_item,
+            commands::items::toggle_favorite,
+            commands::items::move_to_trash,
+            commands::items::restore_from_trash,
+            commands::items::delete_permanently
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
