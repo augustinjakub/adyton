@@ -35,6 +35,7 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Enter or generate password"
+          maxLength={1000} // same limit as Rust (commands/items.rs)
           autoComplete="new-password"
           spellCheck={false}
           className="field-inline h-6.5 pr-16 font-mono text-secret leading-6 placeholder:font-sans placeholder:text-ui"

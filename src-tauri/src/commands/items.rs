@@ -9,6 +9,14 @@ use crate::state::{AppState, UnlockedVault};
 use crate::strength;
 use crate::types::{ReusedSibling, VaultItemDetail, VaultItemInput, VaultItemSummary};
 
+// Limits in characters: far above real use, but a pasted file can't slow the
+// app down (the strength check is O(n²), audit B3-2). The form uses the same numbers.
+const MAX_TITLE: usize = 200;
+const MAX_USERNAME: usize = 500;
+const MAX_WEBSITE: usize = 2_000;
+const MAX_PASSWORD: usize = 1_000;
+const MAX_NOTES: usize = 10_000;
+
 // Returns the new item's id, the only thing the form needs to show it
 #[tauri::command]
 pub fn create_vault_item(
@@ -24,10 +32,7 @@ pub fn create_vault_item(
         None => return Err("Vault is locked".to_string()),
     };
 
-    // The form checks this too, but a script in the webview can skip the form
-    if input.title.trim().is_empty() {
-        return Err("Title is required".to_string());
-    }
+    check_input(&input)?;
 
     let now = now_millis()?;
     // clone(): input wipes itself on drop, so its fields can't be moved out.
@@ -166,9 +171,7 @@ pub fn update_vault_item(
         None => return Err("Vault is locked".to_string()),
     };
 
-    if input.title.trim().is_empty() {
-        return Err("Title is required".to_string());
-    }
+    check_input(&input)?;
 
     let old_item = read_existing_item(vault, &id)?;
     // A new record instead of `old_item.password = …`: replacing a String field
@@ -251,12 +254,37 @@ pub fn delete_permanently(state: State<Mutex<AppState>>, id: String) -> Result<(
     items::delete_item(&vault.connection, &id)
 }
 
+// The rules for create and update. The form checks them too, but a script in
+// the webview can skip the form.
+fn check_input(input: &VaultItemInput) -> Result<(), String> {
+    if input.title.trim().is_empty() {
+        return Err("Title is required".to_string());
+    }
+    // chars(), not len(): "ą" is one character but two bytes
+    if input.title.chars().count() > MAX_TITLE {
+        return Err("Title is too long".to_string());
+    }
+    if input.username.chars().count() > MAX_USERNAME {
+        return Err("Username is too long".to_string());
+    }
+    if input.website.chars().count() > MAX_WEBSITE {
+        return Err("Website is too long".to_string());
+    }
+    if input.password.chars().count() > MAX_PASSWORD {
+        return Err("Password is too long".to_string());
+    }
+    if input.notes.chars().count() > MAX_NOTES {
+        return Err("Notes are too long".to_string());
+    }
+    Ok(())
+}
+
 // read_item with "no such item" turned into an error, for the commands that
 // reveal or change one item: for them a missing id is a mistake, not an answer
 fn read_existing_item(vault: &UnlockedVault, id: &str) -> Result<StoredItem, String> {
     match items::read_item(&vault.connection, &vault.vault_key, id)? {
         Some(item) => Ok(item),
-        None => Err("Item not found".to_string()),
+        None => Err(items::NOT_FOUND.to_string()),
     }
 }
 
@@ -314,6 +342,37 @@ mod tests {
             updated_at: 0,
             deleted_at,
         }
+    }
+
+    fn input(title: &str, password: &str) -> VaultItemInput {
+        VaultItemInput {
+            title: title.to_string(),
+            username: String::new(),
+            password: password.to_string(),
+            website: String::new(),
+            notes: String::new(),
+            is_favorite: false,
+        }
+    }
+
+    #[test]
+    fn check_input_counts_characters_not_bytes() {
+        // 200 characters, but 400 bytes: len() would refuse it
+        let title = "ą".repeat(MAX_TITLE);
+
+        assert!(check_input(&input(&title, "")).is_ok());
+    }
+
+    #[test]
+    fn check_input_refuses_one_character_over_the_limit() {
+        let at_limit = "a".repeat(MAX_PASSWORD);
+        let over_limit = "a".repeat(MAX_PASSWORD + 1);
+
+        assert!(check_input(&input("GitHub", &at_limit)).is_ok());
+        assert_eq!(
+            check_input(&input("GitHub", &over_limit)).unwrap_err(),
+            "Password is too long"
+        );
     }
 
     #[test]

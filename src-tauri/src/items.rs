@@ -10,7 +10,7 @@ use crate::crypto::{self, Encrypted};
 const DAMAGED: &str = "A vault item is damaged";
 const READ_FAILED: &str = "Could not read the vault";
 const SAVE_FAILED: &str = "Could not save the item";
-const NOT_FOUND: &str = "Item not found";
+pub const NOT_FOUND: &str = "Item not found";
 
 // Records are padded to a multiple of this, so the file shows only a size class
 const PADDING_BLOCK: usize = 256;

@@ -79,12 +79,12 @@ export async function deletePermanently(id: string): Promise<void> {
   await invoke("delete_permanently", { id });
 }
 
-// Rust: commands::get_vault_status. The answer is a VaultStatus from types.rs
+// Rust: commands::vault::get_vault_status. The answer is a VaultStatus from types.rs
 export async function getVaultStatus(): Promise<VaultStatus> {
   return invoke<VaultStatus>("get_vault_status");
 }
 
-// Rust: commands::start_vault_setup (checks, Argon2id, real BIP-39 words).
+// Rust: commands::vault::start_vault_setup (checks, Argon2id, real BIP-39 words).
 // Nothing is saved until finish: the pending keys live in Rust.
 // Bridge: the mock keeps the password and words for its password change and
 // recovery (until B4).
@@ -97,7 +97,7 @@ export async function startVaultSetup(
   return words;
 }
 
-// Rust: commands::finish_vault_setup checks the 3 words and writes the vault file
+// Rust: commands::vault::finish_vault_setup checks the 3 words and writes the vault file
 export async function finishVaultSetup(
   checks: { position: number; word: string }[],
 ): Promise<boolean> {
@@ -106,7 +106,7 @@ export async function finishVaultSetup(
   return isCreated;
 }
 
-// Rust: commands::unlock_vault (Argon2id, then try to open the Master Slot)
+// Rust: commands::vault::unlock_vault (Argon2id, then try to open the Master Slot)
 export async function unlockVault(masterPassword: string): Promise<boolean> {
   const isValid = await invoke<boolean>("unlock_vault", { masterPassword });
   if (isValid) {
@@ -182,8 +182,8 @@ export async function cancelRecovery(): Promise<void> {
   isRecoveryPending = false;
 }
 
-// Rust: commands::lock_vault drops (and wipes) the Vault Key.
-// The mock flags stay until B3 moves the items to Rust.
+// Rust: commands::vault::lock_vault drops (and wipes) the Vault Key.
+// The mock flags and the TS clipboard clear stay until B4/B5.
 export async function lockVault(): Promise<void> {
   await invoke("lock_vault");
   isUnlocked = false;

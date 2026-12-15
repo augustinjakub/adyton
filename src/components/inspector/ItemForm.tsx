@@ -126,6 +126,7 @@ function ItemForm({
     }
   }
 
+  // maxLength: the same limits as Rust (commands/items.rs), which is the real rule
   return (
     <form onSubmit={handleSubmit}>
       <InspectorHeader
@@ -143,6 +144,7 @@ function ItemForm({
             value={fields.title}
             onChange={(e) => setFields({ ...fields, title: e.target.value })}
             placeholder="Item title (e.g. GitHub)"
+            maxLength={200}
             autoFocus
             className="field-inline h-7.5 text-title font-semibold"
           />
@@ -172,6 +174,7 @@ function ItemForm({
             value={fields.username}
             onChange={(e) => setFields({ ...fields, username: e.target.value })}
             placeholder="you@domain.com"
+            maxLength={500}
             spellCheck={false}
             className="field-inline h-6.5 leading-6"
           />
@@ -190,6 +193,7 @@ function ItemForm({
             value={fields.website}
             onChange={(e) => setFields({ ...fields, website: e.target.value })}
             placeholder="https://github.com"
+            maxLength={2000}
             spellCheck={false}
             className="field-inline h-6.5 font-mono text-label leading-6"
           />
@@ -201,6 +205,7 @@ function ItemForm({
             value={fields.notes}
             onChange={(e) => setFields({ ...fields, notes: e.target.value })}
             placeholder="Recovery notes, security questions, SSH details…"
+            maxLength={10000}
             className="field-inline resize-y leading-6 text-ink-secondary"
           />
         </LedgerRow>

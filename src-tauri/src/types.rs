@@ -72,16 +72,10 @@ pub struct VaultItemInput {
     pub is_favorite: bool,
 }
 
-// Comes in from the webview: one answer of the 3-word check
-#[derive(Deserialize)]
+// Comes in from the webview: one answer of the 3-word check.
+// Recovery words are part of the secret: wiped however the command ends
+#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct WordCheck {
     pub position: usize,
     pub word: String,
-}
-
-// Recovery words are part of the secret: wipe them however the command ends
-impl Drop for WordCheck {
-    fn drop(&mut self) {
-        self.word.zeroize();
-    }
 }
