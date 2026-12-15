@@ -30,19 +30,18 @@ export function evaluatePasswordStrength(password: string): StrengthSummary {
     classes += 1;
   }
 
-  const effectiveLength = Math.min(
-    password.length,
-    new Set(password).size * 1.4,
-  );
+  // Characters, not UTF-16 units (an emoji is 1, not 2), like Rust's chars()
+  const length = Array.from(password).length;
+  const effectiveLength = Math.min(length, new Set(password).size * 1.4);
   const entropyBits = Math.round(effectiveLength * Math.log2(pool));
 
   let score: 1 | 2 | 3 | 4;
 
-  if (password.length < 10 || (password.length < 16 && classes < 2)) {
+  if (length < 10 || (length < 16 && classes < 2)) {
     score = 1;
-  } else if (password.length >= 14 && entropyBits >= 72) {
+  } else if (length >= 14 && entropyBits >= 72) {
     score = 4;
-  } else if (password.length >= 12 && entropyBits >= 56) {
+  } else if (length >= 12 && entropyBits >= 56) {
     score = 3;
   } else {
     score = 2;

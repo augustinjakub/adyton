@@ -1,7 +1,9 @@
 mod commands;
 mod crypto;
+mod items;
 mod slots;
 mod state;
+mod strength;
 mod types;
 mod vault_file;
 
@@ -21,17 +23,17 @@ pub fn run() {
             // command at a time read or change it, so two IPC calls can't race.
             app.manage(Mutex::new(AppState {
                 vault_path,
-                vault_key: None, // every start is locked
+                unlocked: None, // every start is locked
                 pending_setup: None,
             }));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::get_vault_status,
-            commands::start_vault_setup,
-            commands::finish_vault_setup,
-            commands::unlock_vault,
-            commands::lock_vault
+            commands::vault::get_vault_status,
+            commands::vault::start_vault_setup,
+            commands::vault::finish_vault_setup,
+            commands::vault::unlock_vault,
+            commands::vault::lock_vault
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

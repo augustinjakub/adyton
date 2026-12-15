@@ -1,5 +1,5 @@
-// The vault file's header: everything needed to unlock, nothing secret.
-// One SQLite file holds this header and (from B3) the encrypted records.
+// The vault file: one SQLite file with the header (everything needed to
+// unlock, nothing secret) and the items table (one encrypted record per row).
 use rusqlite::{Connection, OpenFlags, params};
 use std::fs;
 use std::path::Path;
@@ -22,6 +22,14 @@ const CREATE_TABLE: &str = "CREATE TABLE vault_meta (
     recovery_ciphertext BLOB NOT NULL
 )";
 
+// Only the id is readable: title, password, timestamps… are all in the ciphertext.
+// NOT NULL on the id too: SQLite would otherwise accept a NULL primary key.
+pub const CREATE_ITEMS_TABLE: &str = "CREATE TABLE items (
+    id TEXT PRIMARY KEY NOT NULL,
+    nonce BLOB NOT NULL,
+    ciphertext BLOB NOT NULL
+)";
+
 pub struct VaultHeader {
     pub salt: [u8; 16],
     pub master_slot: Encrypted,
@@ -39,11 +47,12 @@ struct StoredHeader {
 }
 
 // Returns rusqlite's own error type, so ? works on every line
-fn write_header(connection: &mut Connection, header: &VaultHeader) -> rusqlite::Result<()> {
+fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlite::Result<()> {
     // All or nothing: if a line fails, the dropped transaction is rolled back
     let transaction = connection.transaction()?;
     // Fails if the table exists, so an existing vault is never overwritten
     transaction.execute(CREATE_TABLE, [])?;
+    transaction.execute(CREATE_ITEMS_TABLE, [])?;
     // ?1…?6 are placeholders: values are never pasted into the SQL text
     transaction.execute(
         "INSERT INTO vault_meta (id, kdf_version, salt, master_nonce, master_ciphertext,
@@ -60,8 +69,9 @@ fn write_header(connection: &mut Connection, header: &VaultHeader) -> rusqlite::
     transaction.commit()
 }
 
-// New vault on disk: folder, file, header. Never over an existing file.
-pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<(), String> {
+// New vault on disk: folder, file, both tables. Never over an existing file.
+// Returns the open connection: the new vault starts unlocked.
+pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection, String> {
     if path.exists() {
         return Err("A vault already exists".to_string());
     }
@@ -80,8 +90,8 @@ pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<(), String
         Err(_) => return Err("Could not create the vault file".to_string()),
     };
 
-    match write_header(&mut connection, header) {
-        Ok(()) => Ok(()),
+    match write_new_vault(&mut connection, header) {
+        Ok(()) => Ok(connection),
         Err(_) => {
             // No file was there a moment ago, so this one is ours. An empty file
             // would look like a damaged vault, so remove it (closed first, for Windows).
@@ -178,7 +188,7 @@ mod tests {
 
     fn new_vault() -> Connection {
         let mut connection = Connection::open_in_memory().unwrap();
-        write_header(&mut connection, &sample_header()).unwrap();
+        write_new_vault(&mut connection, &sample_header()).unwrap();
         connection
     }
 
@@ -226,7 +236,7 @@ mod tests {
     }
 
     #[test]
-    fn read_header_gives_back_what_write_header_wrote() {
+    fn read_header_gives_back_what_write_new_vault_wrote() {
         let connection = new_vault();
         let expected = sample_header();
 
@@ -246,10 +256,33 @@ mod tests {
     }
 
     #[test]
-    fn write_header_never_overwrites_an_existing_vault() {
+    fn write_new_vault_never_overwrites_an_existing_vault() {
         let mut connection = new_vault();
 
-        let result = write_header(&mut connection, &sample_header());
+        let result = write_new_vault(&mut connection, &sample_header());
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn write_new_vault_creates_an_empty_items_table() {
+        let connection = new_vault();
+
+        let count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM items", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn items_table_refuses_a_row_without_an_id() {
+        let connection = new_vault();
+
+        let result = connection.execute(
+            "INSERT INTO items (id, nonce, ciphertext) VALUES (NULL, x'00', x'00')",
+            [],
+        );
 
         assert!(result.is_err());
     }

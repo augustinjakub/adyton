@@ -1,4 +1,4 @@
-// Every function the webview may call. One per function in vaultService.ts.
+// The vault's lifecycle: status, setup, unlock, lock.
 use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::State;
@@ -6,7 +6,7 @@ use zeroize::Zeroizing;
 
 use crate::crypto;
 use crate::slots;
-use crate::state::{AppState, PendingSetup};
+use crate::state::{AppState, PendingSetup, UnlockedVault};
 use crate::types::{VaultStatus, WordCheck};
 use crate::vault_file::{self, VaultHeader};
 
@@ -21,7 +21,7 @@ pub fn get_vault_status(state: State<Mutex<AppState>>) -> Result<VaultStatus, St
 
     Ok(VaultStatus {
         exists: app_state.vault_path.exists(),
-        is_unlocked: app_state.vault_key.is_some(),
+        is_unlocked: app_state.unlocked.is_some(),
     })
 }
 
@@ -103,10 +103,13 @@ pub fn finish_vault_setup(
             slots::RECOVERY_SLOT_LABEL,
         )?,
     };
-    vault_file::create_vault_file(&app_state.vault_path, &header)?;
+    let connection = vault_file::create_vault_file(&app_state.vault_path, &header)?;
 
     // Only now does the vault exist: unlock it and wipe the pending keys
-    app_state.vault_key = Some(vault_key);
+    app_state.unlocked = Some(UnlockedVault {
+        vault_key,
+        connection,
+    });
     app_state.pending_setup = None;
     Ok(true)
 }
@@ -159,7 +162,11 @@ pub fn unlock_vault(
     // and the slot doesn't open. No attempt counter: every try costs an Argon2id run.
     match slots::unwrap_vault_key(&master_key, &header.master_slot, slots::MASTER_SLOT_LABEL) {
         Ok(vault_key) => {
-            app_state.vault_key = Some(vault_key);
+            // The file stays open while unlocked; item commands use it
+            app_state.unlocked = Some(UnlockedVault {
+                vault_key,
+                connection,
+            });
             Ok(true)
         }
         Err(_) => Ok(false),
@@ -173,8 +180,8 @@ pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
         Err(_) => return Err("App state is unavailable".to_string()),
     };
 
-    // Dropping the old values wipes them (Zeroizing): every secret goes
-    app_state.vault_key = None;
+    // Dropping the old values wipes the keys (Zeroizing) and closes the file
+    app_state.unlocked = None;
     app_state.pending_setup = None;
     Ok(())
 }

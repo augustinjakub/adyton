@@ -11,6 +11,13 @@ pub struct VaultStatus {
     pub is_unlocked: bool,
 }
 
+// Goes out in the item detail (Step 4). Only score and label: see strength.rs
+#[derive(Serialize)]
+pub struct StrengthSummary {
+    pub score: u8,
+    pub label: String,
+}
+
 // Comes in from the webview: one answer of the 3-word check
 #[derive(Deserialize)]
 pub struct WordCheck {
