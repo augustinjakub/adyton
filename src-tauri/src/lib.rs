@@ -25,6 +25,7 @@ pub fn run() {
                 vault_path,
                 unlocked: None, // every start is locked
                 pending_setup: None,
+                pending_recovery: None,
             }));
             Ok(())
         })
@@ -34,6 +35,12 @@ pub fn run() {
             commands::vault::finish_vault_setup,
             commands::vault::unlock_vault,
             commands::vault::lock_vault,
+            commands::password_change::start_password_change,
+            commands::password_change::finish_password_change,
+            commands::password_change::cancel_password_change,
+            commands::recovery::start_recovery,
+            commands::recovery::finish_recovery,
+            commands::recovery::cancel_recovery,
             commands::items::create_vault_item,
             commands::items::get_vault_summaries,
             commands::items::get_vault_item_detail,

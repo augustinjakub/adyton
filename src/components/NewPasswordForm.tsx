@@ -26,7 +26,8 @@ function NewPasswordForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isLongEnough = password.length >= MIN_LENGTH;
+  // Characters, like Rust: .length counts an emoji as 2 (UTF-16 units)
+  const isLongEnough = Array.from(password).length >= MIN_LENGTH;
   const canSubmit = isLongEnough && password === confirm && !isSubmitting;
 
   async function handleSubmit(event: SubmitEvent) {

@@ -44,10 +44,7 @@ pub fn start_vault_setup(
     if app_state.vault_path.exists() {
         return Err("A vault already exists".to_string());
     }
-    // Characters, not bytes: "ą" is one character but two bytes
-    if master_password.chars().count() < 12 {
-        return Err("Master password must be at least 12 characters".to_string());
-    }
+    check_new_master_password(&master_password)?;
 
     let mut salt = [0u8; 16];
     crypto::fill_random(&mut salt)?;
@@ -109,9 +106,19 @@ pub fn finish_vault_setup(
     app_state.unlocked = Some(UnlockedVault {
         vault_key,
         connection,
+        is_password_change_proven: false,
     });
     app_state.pending_setup = None;
     Ok(true)
+}
+
+// The rule for every new master password: setup, password change, recovery.
+// Characters, not bytes: "ą" is one character but two bytes
+pub fn check_new_master_password(password: &str) -> Result<(), String> {
+    if password.chars().count() < 12 {
+        return Err("Master password must be at least 12 characters".to_string());
+    }
+    Ok(())
 }
 
 // Exactly 3 different positions, so an empty or repeated list can't skip the check
@@ -166,7 +173,11 @@ pub fn unlock_vault(
             app_state.unlocked = Some(UnlockedVault {
                 vault_key,
                 connection,
+                is_password_change_proven: false,
             });
+            // Unlocked with the password: a recovery left half-way isn't needed
+            // any more. "Unlocked" and "pending recovery" never exist together.
+            app_state.pending_recovery = None;
             Ok(true)
         }
         Err(_) => Ok(false),
@@ -183,6 +194,7 @@ pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
     // Dropping the old values wipes the keys (Zeroizing) and closes the file
     app_state.unlocked = None;
     app_state.pending_setup = None;
+    app_state.pending_recovery = None;
     Ok(())
 }
 
@@ -203,6 +215,16 @@ mod tests {
             words.push(format!("word{index}"));
         }
         words
+    }
+
+    #[test]
+    fn check_new_master_password_refuses_11_characters_even_as_22_bytes() {
+        assert!(check_new_master_password(&"ą".repeat(11)).is_err());
+    }
+
+    #[test]
+    fn check_new_master_password_accepts_exactly_12_characters() {
+        assert!(check_new_master_password(&"a".repeat(12)).is_ok());
     }
 
     #[test]

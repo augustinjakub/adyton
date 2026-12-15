@@ -159,6 +159,27 @@ pub fn read_header(connection: &Connection) -> Result<VaultHeader, String> {
     })
 }
 
+// Password change and recovery: a new salt and a new Master Slot for the same
+// Vault Key. The Recovery Slot and the items aren't touched. One statement is
+// all or nothing in SQLite, so no transaction is needed.
+pub fn replace_master_slot(
+    connection: &Connection,
+    salt: &[u8; 16],
+    master_slot: &Encrypted,
+) -> Result<(), String> {
+    let result = connection.execute(
+        "UPDATE vault_meta SET salt = ?1, master_nonce = ?2, master_ciphertext = ?3
+            WHERE id = 1",
+        params![salt, master_slot.nonce, master_slot.ciphertext],
+    );
+    match result {
+        Ok(1) => Ok(()),
+        // 0 rows = no header: the password did NOT change, so it must not look like success
+        Ok(_) => Err(DAMAGED.to_string()),
+        Err(_) => Err("Could not save the new password".to_string()),
+    }
+}
+
 fn read_stored_header(connection: &Connection) -> rusqlite::Result<StoredHeader> {
     connection.query_row(
         "SELECT kdf_version, salt, master_nonce, master_ciphertext, recovery_nonce,
@@ -180,6 +201,7 @@ fn read_stored_header(connection: &Connection) -> rusqlite::Result<StoredHeader>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{crypto, slots};
 
     // Not real slots: the file only stores bytes, slots.rs tests the crypto.
     // 48 bytes = a 32-byte key + the 16-byte tag, like a real slot.
@@ -206,7 +228,7 @@ mod tests {
     // A fresh folder in the OS temp dir, so the test also creates the folder
     fn temp_vault_path() -> std::path::PathBuf {
         let mut name = [0u8; 8];
-        crate::crypto::fill_random(&mut name).unwrap();
+        crypto::fill_random(&mut name).unwrap();
         std::env::temp_dir()
             .join(format!("adyton-test-{}", hex::encode(name)))
             .join("vault.db")
@@ -378,5 +400,90 @@ mod tests {
         let error = read_header(&connection).err();
 
         assert_eq!(error, Some(DAMAGED.to_string()));
+    }
+
+    #[test]
+    fn replace_master_slot_changes_the_password_and_keeps_the_recovery_slot() {
+        // Random keys stand in for the Master Keys: Argon2id isn't what's tested here
+        let vault_key = crypto::generate_key().unwrap();
+        let old_master_key = crypto::generate_key().unwrap();
+        let new_master_key = crypto::generate_key().unwrap();
+        let recovery_key = crypto::generate_key().unwrap();
+        let header = VaultHeader {
+            salt: [1u8; 16],
+            master_slot: slots::wrap_vault_key(
+                &old_master_key,
+                &vault_key,
+                slots::MASTER_SLOT_LABEL,
+            )
+            .unwrap(),
+            recovery_slot: slots::wrap_vault_key(
+                &recovery_key,
+                &vault_key,
+                slots::RECOVERY_SLOT_LABEL,
+            )
+            .unwrap(),
+        };
+        let mut connection = Connection::open_in_memory().unwrap();
+        write_new_vault(&mut connection, &header).unwrap();
+
+        let new_slot =
+            slots::wrap_vault_key(&new_master_key, &vault_key, slots::MASTER_SLOT_LABEL).unwrap();
+        replace_master_slot(&connection, &[9u8; 16], &new_slot).unwrap();
+        let stored = read_header(&connection).unwrap();
+
+        assert_eq!(stored.salt, [9u8; 16]);
+        let from_new_key = slots::unwrap_vault_key(
+            &new_master_key,
+            &stored.master_slot,
+            slots::MASTER_SLOT_LABEL,
+        )
+        .unwrap();
+        assert_eq!(*from_new_key, *vault_key);
+        let from_old_key = slots::unwrap_vault_key(
+            &old_master_key,
+            &stored.master_slot,
+            slots::MASTER_SLOT_LABEL,
+        );
+        assert!(from_old_key.is_err());
+        let from_recovery_key = slots::unwrap_vault_key(
+            &recovery_key,
+            &stored.recovery_slot,
+            slots::RECOVERY_SLOT_LABEL,
+        )
+        .unwrap();
+        assert_eq!(*from_recovery_key, *vault_key);
+    }
+
+    #[test]
+    fn the_old_master_slot_does_not_stay_in_the_file() {
+        let path = temp_vault_path();
+        let old_slot = sample_header().master_slot.ciphertext;
+        let new_slot = Encrypted {
+            nonce: [6u8; 12],
+            ciphertext: vec![7u8; 48],
+        };
+        drop(create_vault_file(&path, &sample_header()).unwrap());
+        // First prove the test can see the old bytes at all
+        let before = fs::read(&path).unwrap();
+        assert!(before.windows(48).any(|window| window == old_slot));
+
+        let connection = open_vault_file(&path).unwrap();
+        replace_master_slot(&connection, &[8u8; 16], &new_slot).unwrap();
+        drop(connection);
+
+        let after = fs::read(&path).unwrap();
+        assert!(!after.windows(48).any(|window| window == old_slot));
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn replace_master_slot_fails_without_a_header_row() {
+        let connection = new_vault();
+        connection.execute("DELETE FROM vault_meta", []).unwrap();
+
+        let result = replace_master_slot(&connection, &[9u8; 16], &sample_header().master_slot);
+
+        assert_eq!(result, Err(DAMAGED.to_string()));
     }
 }
