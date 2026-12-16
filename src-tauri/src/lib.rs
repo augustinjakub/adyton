@@ -1,3 +1,4 @@
+mod clipboard;
 mod commands;
 mod crypto;
 mod generator;
@@ -18,6 +19,8 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Used only from Rust (clipboard.rs); no clipboard permission for the webview
+        .plugin(tauri_plugin_clipboard_manager::init())
         // setup runs once the app exists: only then is the data folder known
         .setup(|app| {
             let vault_path = app.path().app_data_dir()?.join("vault.db");
@@ -59,7 +62,9 @@ pub fn run() {
             commands::generator::generate_password,
             commands::settings::get_settings,
             commands::settings::update_settings,
-            commands::idle_lock::report_activity
+            commands::idle_lock::report_activity,
+            commands::clipboard::copy_item_secret,
+            commands::clipboard::clear_clipboard
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

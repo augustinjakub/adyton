@@ -3,23 +3,31 @@
 // idle too long, even if the webview is frozen, throttled or hidden.
 use std::sync::Mutex;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::clipboard;
 use crate::settings::read_settings;
 use crate::state::{AppState, lock_and_wipe};
 
 // How often the thread looks: the lock comes at most this late
 const CHECK_EVERY: Duration = Duration::from_secs(5);
 
-// 0 = never
-pub fn is_idle_too_long(last_activity: Instant, auto_lock_minutes: u32, now: Instant) -> bool {
+// 0 = never. The wall clock counts sleep; setting it forward only locks early
+pub fn is_idle_too_long(
+    last_activity: SystemTime,
+    auto_lock_minutes: u32,
+    now: SystemTime,
+) -> bool {
     if auto_lock_minutes == 0 {
         return false;
     }
     let limit = Duration::from_secs(auto_lock_minutes as u64 * 60);
-    // saturating: if last_activity were somehow after now, this is 0, not a panic
-    now.saturating_duration_since(last_activity) >= limit
+    // Err = the clock went backwards: the time can't be trusted, so lock (fail closed)
+    match now.duration_since(last_activity) {
+        Ok(idle) => idle >= limit,
+        Err(_) => true,
+    }
 }
 
 // true = it just locked, so the caller tells the frontend
@@ -38,7 +46,7 @@ pub fn lock_if_idle(state: &Mutex<AppState>) -> bool {
         Ok(settings) => is_idle_too_long(
             vault.last_activity,
             settings.auto_lock_minutes,
-            Instant::now(),
+            SystemTime::now(),
         ),
         Err(_) => true,
     };
@@ -56,6 +64,8 @@ pub fn start_idle_watch(app: AppHandle) {
             thread::sleep(CHECK_EVERY);
             let state = app.state::<Mutex<AppState>>();
             if lock_if_idle(&state) {
+                // Like the Lock button; a background thread has nobody to report to
+                let _ = clipboard::clear(&app);
                 // The key is already gone; the event only brings up the lock screen.
                 // If it fails, the next command answers "Vault is locked".
                 let _ = app.emit("vault-locked", ());
@@ -94,7 +104,7 @@ mod tests {
                 vault_key: Zeroizing::new(KEY),
                 connection,
                 is_password_change_proven: false,
-                last_activity: Instant::now() - idle_for,
+                last_activity: SystemTime::now() - idle_for,
             }),
             pending_setup: None,
             pending_recovery: None,
@@ -107,7 +117,7 @@ mod tests {
 
     #[test]
     fn is_idle_too_long_starts_at_the_limit() {
-        let last_activity = Instant::now();
+        let last_activity = SystemTime::now();
 
         let almost = last_activity + minutes(5) - Duration::from_secs(1);
         let exactly = last_activity + minutes(5);
@@ -118,13 +128,22 @@ mod tests {
 
     #[test]
     fn zero_minutes_never_locks() {
-        let last_activity = Instant::now();
+        let last_activity = SystemTime::now();
 
         assert!(!is_idle_too_long(
             last_activity,
             0,
             last_activity + minutes(600)
         ));
+    }
+
+    // Someone sets the clock back to keep the vault open: it locks instead (B5-1)
+    #[test]
+    fn a_clock_set_back_locks() {
+        let last_activity = SystemTime::now();
+        let clock_set_back = last_activity - minutes(60);
+
+        assert!(is_idle_too_long(last_activity, 5, clock_set_back));
     }
 
     #[test]

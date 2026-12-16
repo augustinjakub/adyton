@@ -33,6 +33,7 @@ bip39 = { version = "2", features = ["zeroize"] }
 unicode-normalization = "0.1"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 uuid = { version = "1.29.3", features = ["v4"] }
+tauri-plugin-clipboard-manager = "2.5.0"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

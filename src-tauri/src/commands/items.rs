@@ -280,8 +280,9 @@ fn check_input(input: &VaultItemInput) -> Result<(), String> {
 }
 
 // read_item with "no such item" turned into an error, for the commands that
-// reveal or change one item: for them a missing id is a mistake, not an answer
-fn read_existing_item(vault: &UnlockedVault, id: &str) -> Result<StoredItem, String> {
+// reveal, copy or change one item: for them a missing id is a mistake, not an answer.
+// pub: copy_item_secret in commands/clipboard.rs uses it too
+pub fn read_existing_item(vault: &UnlockedVault, id: &str) -> Result<StoredItem, String> {
     match items::read_item(&vault.connection, &vault.vault_key, id)? {
         Some(item) => Ok(item),
         None => Err(items::NOT_FOUND.to_string()),

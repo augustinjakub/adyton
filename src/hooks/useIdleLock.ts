@@ -24,24 +24,13 @@ function useIdleLock(onLocked: () => void) {
       window.addEventListener(eventName, handleActivity);
     }
 
-    // listen() hands back its stop function only later, so the cleanup can
-    // run first (StrictMode, or a quick lock): then stop as soon as it arrives
-    let ignore = false;
-    let stopListening: (() => void) | null = null;
-    async function startListening() {
-      const stop = await onVaultLocked(onLocked);
-      if (ignore) {
-        stop();
-        return;
-      }
-      stopListening = stop;
-    }
-    startListening();
+    // listen() hands back its stop function only later, so keep the promise
+    const stopListeningPromise = onVaultLocked(onLocked);
 
     // Runs on lock (Workspace unmounts)
     return () => {
-      ignore = true;
-      if (stopListening !== null) stopListening();
+      // Stops as soon as listening has started, even if that's after this cleanup
+      stopListeningPromise.then((stopListening) => stopListening());
       for (const eventName of ACTIVITY_EVENTS) {
         window.removeEventListener(eventName, handleActivity);
       }

@@ -8,9 +8,8 @@ import type {
   VaultStatus,
 } from "../types/vault";
 
-// The vault, its items, password change, recovery, the generator and the
-// settings live in Rust. Bridge until B5 Step 4: the TS clipboard.
-let clipboardClearTimer: number | undefined;
+// Every function here calls Rust: the vault, its items, password change,
+// recovery, the clipboard, the generator, the settings and the idle lock.
 
 // Rust: commands::items::get_vault_summaries decrypts every record and computes
 // isWeak / isReused there. No password or notes ever reach the list.
@@ -135,11 +134,10 @@ export async function cancelRecovery(): Promise<void> {
   await invoke("cancel_recovery");
 }
 
-// Rust: commands::vault::lock_vault drops (and wipes) the Vault Key.
-// The TS clipboard clear stays until B5 Step 4.
+// Rust: commands::vault::lock_vault drops (and wipes) the Vault Key and
+// clears the clipboard.
 export async function lockVault(): Promise<void> {
   await invoke("lock_vault");
-  await clearClipboard();
 }
 
 // Rust: commands::idle_lock::report_activity. "The user is still here": Rust
@@ -156,53 +154,20 @@ export async function onVaultLocked(
   return listen("vault-locked", handler);
 }
 
+// Rust: commands::clipboard::copy_item_secret reads the item and writes the OS
+// clipboard itself, so the value never reaches JS. Only "password" or "username";
+// returns the seconds until Rust clears it (only if it still holds that value).
 export async function copyItemSecret(
   id: string,
   field: "password" | "username",
 ): Promise<number> {
-  // Bridge until B5: Rust gives the value and TS copies it. B5: Rust writes the
-  // OS clipboard itself, so a copied password never reaches JS
-  let text = "";
-  if (field === "password") {
-    text = await revealItemPassword(id);
-  } else {
-    const detail = await getVaultItemDetail(id);
-    if (detail !== null) text = detail.username;
-  }
-  if (!text) throw new Error("Nothing to copy");
-  const settings = await getSettings();
-  await copyToClipboard(text, settings.clipboardClearSeconds);
-  return settings.clipboardClearSeconds;
+  return invoke<number>("copy_item_secret", { id, field });
 }
 
-// Private: the frontend can copy only a stored field (copyItemSecret),
-// never any text it chooses. Rust: a helper inside copy_item_secret
-async function copyToClipboard(
-  text: string,
-  clearAfterSeconds: number,
-): Promise<void> {
-  // TODO: Rust - OS clipboard (Tauri clipboard plugin) + the clear timer
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // ignore possible errors for now
-  }
-
-  clearTimeout(clipboardClearTimer);
-  clipboardClearTimer = window.setTimeout(
-    clearClipboard,
-    clearAfterSeconds * 1000,
-  );
-}
-
+// Rust: commands::clipboard::clear_clipboard. Works while locked: the recovery
+// screen clears the pasted words.
 export async function clearClipboard(): Promise<void> {
-  clearTimeout(clipboardClearTimer);
-  clipboardClearTimer = undefined;
-  try {
-    await navigator.clipboard.writeText("");
-  } catch {
-    // WebViews may block clipboard writes outside a user gesture
-  }
+  await invoke("clear_clipboard");
 }
 
 // Rust: commands::generator::generate_password. EFF words from the OS RNG with

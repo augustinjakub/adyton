@@ -1,10 +1,11 @@
 // The vault's lifecycle: status, setup, unlock, lock.
 use std::collections::HashSet;
 use std::sync::Mutex;
-use std::time::Instant;
-use tauri::State;
+use std::time::SystemTime;
+use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
 
+use crate::clipboard;
 use crate::crypto;
 use crate::slots;
 use crate::state::{AppState, PendingSetup, UnlockedVault, lock_and_wipe};
@@ -108,7 +109,7 @@ pub fn finish_vault_setup(
         vault_key,
         connection,
         is_password_change_proven: false,
-        last_activity: Instant::now(),
+        last_activity: SystemTime::now(),
     });
     app_state.pending_setup = None;
     Ok(true)
@@ -176,7 +177,7 @@ pub fn unlock_vault(
                 vault_key,
                 connection,
                 is_password_change_proven: false,
-                last_activity: Instant::now(),
+                last_activity: SystemTime::now(),
             });
             // Unlocked with the password: a recovery left half-way isn't needed
             // any more. "Unlocked" and "pending recovery" never exist together.
@@ -188,13 +189,15 @@ pub fn unlock_vault(
 }
 
 #[tauri::command]
-pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
+pub fn lock_vault(app: AppHandle, state: State<Mutex<AppState>>) -> Result<(), String> {
     let mut app_state = match state.lock() {
         Ok(guard) => guard,
         Err(_) => return Err("App state is unavailable".to_string()),
     };
 
     lock_and_wipe(&mut app_state);
+    // Locked either way, so a failed clear doesn't make the lock fail
+    let _ = clipboard::clear(&app);
     Ok(())
 }
 

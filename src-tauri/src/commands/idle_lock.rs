@@ -1,6 +1,6 @@
 // The idle lock's only command. The deadline itself lives in idle_lock.rs.
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::SystemTime;
 use tauri::State;
 
 use crate::state::AppState;
@@ -16,7 +16,7 @@ pub fn report_activity(state: State<Mutex<AppState>>) -> Result<(), String> {
     };
 
     if let Some(vault) = &mut app_state.unlocked {
-        vault.last_activity = Instant::now();
+        vault.last_activity = SystemTime::now();
     }
     Ok(())
 }

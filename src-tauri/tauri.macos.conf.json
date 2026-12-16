@@ -3,9 +3,9 @@
     "windows": [
       {
         "title": "Adyton",
-        "width": 960,
+        "width": 840,
         "minWidth": 700,
-        "height": 660,
+        "height": 600,
         "minHeight": 500,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,

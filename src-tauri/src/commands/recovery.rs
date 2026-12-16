@@ -2,7 +2,7 @@
 // master password replaces the Master Slot. The Recovery Slot stays, so the same
 // words keep working.
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::SystemTime;
 use tauri::State;
 use zeroize::Zeroizing;
 
@@ -46,7 +46,7 @@ pub fn start_recovery(state: State<Mutex<AppState>>, words: Vec<String>) -> Resu
                 vault_key,
                 connection,
                 is_password_change_proven: false,
-                last_activity: Instant::now(),
+                last_activity: SystemTime::now(),
             });
             Ok(true)
         }
@@ -86,7 +86,7 @@ pub fn finish_recovery(
 
     // The minutes spent typing the new password were not idle time
     if let Some(pending) = &mut app_state.pending_recovery {
-        pending.last_activity = Instant::now();
+        pending.last_activity = SystemTime::now();
     }
     // Saved, so the pending vault becomes the unlocked one. take() moves it out
     // and leaves None: the key lives in exactly one place.

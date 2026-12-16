@@ -2,7 +2,7 @@
 // It lives only in Rust's memory; the webview never sees this struct.
 use rusqlite::Connection;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::SystemTime;
 use zeroize::Zeroizing;
 
 pub struct AppState {
@@ -23,9 +23,9 @@ pub struct UnlockedVault {
     // The current password was proven for a change. Inside UnlockedVault, so
     // locking (unlocked = None) resets it as well
     pub is_password_change_proven: bool,
-    // The user's last sign of life (report_activity). Instant: a clock that can't
-    // jump when someone changes the computer's time. See idle_lock.rs.
-    pub last_activity: Instant,
+    // The user's last sign of life (report_activity). The wall clock, because it
+    // keeps counting while the computer sleeps (audit B5-1). See idle_lock.rs.
+    pub last_activity: SystemTime,
 }
 
 // Every way to lock goes through here: the Lock button and the idle watch.
