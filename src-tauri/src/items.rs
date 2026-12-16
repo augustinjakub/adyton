@@ -139,7 +139,8 @@ fn encrypt_item(key: &[u8; 32], id: &str, item: &StoredItem) -> Result<Encrypted
 
 // AES-GCM hides content, not length. Spaces up to the next multiple of 256 bytes;
 // JSON allows spaces after the value, so serde_json reads it back unchanged.
-fn pad_json(json: &[u8]) -> Zeroizing<Vec<u8>> {
+// pub: the settings are padded the same way (settings.rs).
+pub fn pad_json(json: &[u8]) -> Zeroizing<Vec<u8>> {
     let padded_length = json.len().div_ceil(PADDING_BLOCK) * PADDING_BLOCK;
     // Full capacity up front: a Vec that grows moves and leaves an unwiped copy behind
     let mut padded = Zeroizing::new(Vec::with_capacity(padded_length));

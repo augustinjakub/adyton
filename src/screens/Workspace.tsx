@@ -33,9 +33,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
   const { items, refresh } = useVault();
   const { settings, changeSettings } = useSettings();
 
-  // Until the settings load (a moment after unlock) there's no timer yet
-  const autoLockMinutes = settings === null ? 0 : settings.autoLockMinutes;
-  useIdleLock(autoLockMinutes, onLocked);
+  useIdleLock(onLocked);
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);

@@ -30,6 +30,13 @@ pub const CREATE_ITEMS_TABLE: &str = "CREATE TABLE items (
     ciphertext BLOB NOT NULL
 )";
 
+// One row, encrypted like a record (settings.rs). No row = the default settings.
+pub const CREATE_SETTINGS_TABLE: &str = "CREATE TABLE settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    nonce BLOB NOT NULL,
+    ciphertext BLOB NOT NULL
+)";
+
 pub struct VaultHeader {
     pub salt: [u8; 16],
     pub master_slot: Encrypted,
@@ -60,6 +67,7 @@ fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlit
     // Fails if the table exists, so an existing vault is never overwritten
     transaction.execute(CREATE_TABLE, [])?;
     transaction.execute(CREATE_ITEMS_TABLE, [])?;
+    transaction.execute(CREATE_SETTINGS_TABLE, [])?;
     // ?1…?6 are placeholders: values are never pasted into the SQL text
     transaction.execute(
         "INSERT INTO vault_meta (id, kdf_version, salt, master_nonce, master_ciphertext,
@@ -76,7 +84,7 @@ fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlit
     transaction.commit()
 }
 
-// New vault on disk: folder, file, both tables. Never over an existing file.
+// New vault on disk: folder, file, all three tables. Never over an existing file.
 // Returns the open connection: the new vault starts unlocked.
 pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection, String> {
     if path.exists() {
@@ -345,14 +353,18 @@ mod tests {
     }
 
     #[test]
-    fn write_new_vault_creates_an_empty_items_table() {
+    fn write_new_vault_creates_empty_items_and_settings_tables() {
         let connection = new_vault();
 
-        let count: i64 = connection
+        let item_count: i64 = connection
             .query_row("SELECT COUNT(*) FROM items", [], |row| row.get(0))
             .unwrap();
+        let settings_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))
+            .unwrap();
 
-        assert_eq!(count, 0);
+        assert_eq!(item_count, 0);
+        assert_eq!(settings_count, 0);
     }
 
     #[test]

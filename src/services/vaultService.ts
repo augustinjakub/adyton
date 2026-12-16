@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type {
   AppSettings,
   VaultItemDetail,
@@ -6,20 +7,10 @@ import type {
   VaultItemSummary,
   VaultStatus,
 } from "../types/vault";
-import { generatePassphrase } from "../utils/passwordStrength";
 
-// The vault, its items, password change and recovery live in Rust. Bridge until
-// B5: the unlocked flag for the mock settings, the TS clipboard and generator.
+// The vault, its items, password change, recovery, the generator and the
+// settings live in Rust. Bridge until B5 Step 4: the TS clipboard.
 let clipboardClearTimer: number | undefined;
-let isUnlocked = false;
-let mockSettings: AppSettings = {
-  autoLockMinutes: 5,
-  clipboardClearSeconds: 30,
-};
-
-function assertUnlocked(): void {
-  if (!isUnlocked) throw new Error("Vault is locked");
-}
 
 // Rust: commands::items::get_vault_summaries decrypts every record and computes
 // isWeak / isReused there. No password or notes ever reach the list.
@@ -94,16 +85,12 @@ export async function startVaultSetup(
 export async function finishVaultSetup(
   checks: { position: number; word: string }[],
 ): Promise<boolean> {
-  const isCreated = await invoke<boolean>("finish_vault_setup", { checks });
-  if (isCreated) isUnlocked = true;
-  return isCreated;
+  return invoke<boolean>("finish_vault_setup", { checks });
 }
 
 // Rust: commands::vault::unlock_vault (Argon2id, then try to open the Master Slot)
 export async function unlockVault(masterPassword: string): Promise<boolean> {
-  const isValid = await invoke<boolean>("unlock_vault", { masterPassword });
-  if (isValid) isUnlocked = true;
-  return isValid;
+  return invoke<boolean>("unlock_vault", { masterPassword });
 }
 
 // Changing the password takes two calls, like recovery: the current password
@@ -141,7 +128,6 @@ export async function startRecovery(words: string[]): Promise<boolean> {
 // stays. Throws without a pending recovery (a broken flow).
 export async function finishRecovery(newMasterPassword: string): Promise<void> {
   await invoke("finish_recovery", { newMasterPassword });
-  isUnlocked = true;
 }
 
 // Rust: commands::recovery::cancel_recovery drops (and wipes) the pending key
@@ -150,11 +136,24 @@ export async function cancelRecovery(): Promise<void> {
 }
 
 // Rust: commands::vault::lock_vault drops (and wipes) the Vault Key.
-// The mock unlocked flag and the TS clipboard clear stay until B5.
+// The TS clipboard clear stays until B5 Step 4.
 export async function lockVault(): Promise<void> {
   await invoke("lock_vault");
-  isUnlocked = false;
   await clearClipboard();
+}
+
+// Rust: commands::idle_lock::report_activity. "The user is still here": Rust
+// keeps the only idle clock and starts it again.
+export async function reportActivity(): Promise<void> {
+  await invoke("report_activity");
+}
+
+// Rust's idle watch locks by itself (the key is already wiped), then sends
+// "vault-locked". Resolves to the function that stops listening.
+export async function onVaultLocked(
+  handler: () => void,
+): Promise<() => void> {
+  return listen("vault-locked", handler);
 }
 
 export async function copyItemSecret(
@@ -171,13 +170,17 @@ export async function copyItemSecret(
     if (detail !== null) text = detail.username;
   }
   if (!text) throw new Error("Nothing to copy");
-  await copyToClipboard(text);
-  return mockSettings.clipboardClearSeconds;
+  const settings = await getSettings();
+  await copyToClipboard(text, settings.clipboardClearSeconds);
+  return settings.clipboardClearSeconds;
 }
 
 // Private: the frontend can copy only a stored field (copyItemSecret),
 // never any text it chooses. Rust: a helper inside copy_item_secret
-async function copyToClipboard(text: string): Promise<void> {
+async function copyToClipboard(
+  text: string,
+  clearAfterSeconds: number,
+): Promise<void> {
   // TODO: Rust - OS clipboard (Tauri clipboard plugin) + the clear timer
   try {
     await navigator.clipboard.writeText(text);
@@ -188,7 +191,7 @@ async function copyToClipboard(text: string): Promise<void> {
   clearTimeout(clipboardClearTimer);
   clipboardClearTimer = window.setTimeout(
     clearClipboard,
-    mockSettings.clipboardClearSeconds * 1000,
+    clearAfterSeconds * 1000,
   );
 }
 
@@ -202,42 +205,22 @@ export async function clearClipboard(): Promise<void> {
   }
 }
 
-// A passphrase of `wordCount` words. The backend checks the range,
-// not only the slider
+// Rust: commands::generator::generate_password. EFF words from the OS RNG with
+// rejection sampling; Rust checks the 3–8 range, not only the slider.
 export async function generatePassword(wordCount: number): Promise<string> {
-  // TODO: Replace with Rust OsRng-based generator command (same 3–8 check)
-  if (wordCount < 3 || wordCount > 8) {
-    throw new Error("Word count must be between 3 and 8");
-  }
-  return generatePassphrase(wordCount);
+  return invoke<string>("generate_password", { wordCount });
 }
 
-// The only values the backend accepts. The dialog offers the same ones, but a
-// script in the webview could send 0 seconds and switch the clipboard clear off
-const AUTO_LOCK_CHOICES = [0, 1, 5, 15, 30];
-const CLIPBOARD_CLEAR_CHOICES = [15, 30, 60, 90];
-
+// Rust: commands::settings::get_settings. Stored encrypted inside the vault,
+// so it works only while unlocked; no row yet = the defaults (5 min, 30 s).
 export async function getSettings(): Promise<AppSettings> {
-  assertUnlocked();
-  // TODO: Replace with Rust command reading settings from config / vault header
-  return { ...mockSettings };
+  return invoke<AppSettings>("get_settings");
 }
 
+// Rust: commands::settings::update_settings checks the values against the
+// offered ones (a script could send 0 seconds), saves, and returns what it saved.
 export async function updateSettings(
   settings: AppSettings,
 ): Promise<AppSettings> {
-  assertUnlocked();
-  // TODO: Rust - the same check, then save
-  if (
-    !AUTO_LOCK_CHOICES.includes(settings.autoLockMinutes) ||
-    !CLIPBOARD_CLEAR_CHOICES.includes(settings.clipboardClearSeconds)
-  ) {
-    throw new Error("Unsupported setting");
-  }
-  // Allow-list: only these two fields are stored
-  mockSettings = {
-    autoLockMinutes: settings.autoLockMinutes,
-    clipboardClearSeconds: settings.clipboardClearSeconds,
-  };
-  return { ...mockSettings };
+  return invoke<AppSettings>("update_settings", { settings });
 }

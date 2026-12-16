@@ -1,8 +1,4 @@
-import effWordlistRaw from "../assets/eff-wordlist.txt?raw";
-import { randomInt } from "./randomInt";
 import type { StrengthSummary } from "../types/vault";
-
-const EFF_WORDS = effWordlistRaw.trim().split(/\s+/);
 
 const LABELS = { 1: "Weak", 2: "Fair", 3: "Good", 4: "Strong" } as const;
 
@@ -48,30 +44,4 @@ export function evaluatePasswordStrength(password: string): StrengthSummary {
   }
 
   return { score, label: LABELS[score] };
-}
-
-// Each word gets a digit or symbol after it, at least one of each,
-// so the passphrase passes most sites' password rules
-export function generatePassphrase(wordCount: number): string {
-  const digits = "0123456789";
-  const symbols = "!@#$%&*?";
-  const extras = digits + symbols;
-
-  const words = Array.from(
-    { length: wordCount },
-    () => EFF_WORDS[randomInt(EFF_WORDS.length)],
-  );
-
-  const suffixes = words.map(() => extras[randomInt(extras.length)]);
-
-  if (wordCount >= 2) {
-    const digitIdx = randomInt(wordCount);
-    let symbolIdx = randomInt(wordCount);
-
-    if (digitIdx === symbolIdx) symbolIdx = (digitIdx + 1) % wordCount;
-    suffixes[digitIdx] = digits[randomInt(digits.length)];
-    suffixes[symbolIdx] = symbols[randomInt(symbols.length)];
-  }
-
-  return words.map((word, i) => word + suffixes[i]).join("-");
 }

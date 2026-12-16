@@ -1,41 +1,52 @@
 import { useEffect } from "react";
-import { lockVault } from "../services/vaultService";
+import { onVaultLocked, reportActivity } from "../services/vaultService";
 
 // What counts as "the user is still here"
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "wheel"];
 
-// Locks the vault after `minutes` without mouse or keyboard activity. 0 = never
-function useIdleLock(minutes: number, onLocked: () => void) {
+// Rust's clock needs a sign of life now and then, not every mouse move
+const REPORT_EVERY_MS = 5_000;
+
+// Rust keeps the idle clock and locks by itself (idle_lock.rs). This hook only
+// reports activity and shows the lock screen when Rust says it has locked.
+function useIdleLock(onLocked: () => void) {
   useEffect(() => {
-    if (minutes === 0) return;
+    let lastReport = 0;
 
-    const delay = minutes * 60 * 1000;
-
-    // Same as the rail's Lock button: the backend forgets the key, then the lock screen
-    async function lockNow() {
-      await lockVault();
-      onLocked();
+    function handleActivity() {
+      const now = Date.now();
+      if (now - lastReport < REPORT_EVERY_MS) return;
+      lastReport = now;
+      reportActivity();
     }
 
-    // Any activity starts the countdown again
-    function restartTimer() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(lockNow, delay);
-    }
-
-    let timer = window.setTimeout(lockNow, delay);
     for (const eventName of ACTIVITY_EVENTS) {
-      window.addEventListener(eventName, restartTimer);
+      window.addEventListener(eventName, handleActivity);
     }
 
-    // Runs on lock (Workspace unmounts) and before a new `minutes` takes over
+    // listen() hands back its stop function only later, so the cleanup can
+    // run first (StrictMode, or a quick lock): then stop as soon as it arrives
+    let ignore = false;
+    let stopListening: (() => void) | null = null;
+    async function startListening() {
+      const stop = await onVaultLocked(onLocked);
+      if (ignore) {
+        stop();
+        return;
+      }
+      stopListening = stop;
+    }
+    startListening();
+
+    // Runs on lock (Workspace unmounts)
     return () => {
-      window.clearTimeout(timer);
+      ignore = true;
+      if (stopListening !== null) stopListening();
       for (const eventName of ACTIVITY_EVENTS) {
-        window.removeEventListener(eventName, restartTimer);
+        window.removeEventListener(eventName, handleActivity);
       }
     };
-  }, [minutes, onLocked]);
+  }, [onLocked]);
 }
 
 export default useIdleLock;

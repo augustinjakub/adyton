@@ -1,12 +1,13 @@
 // The vault's lifecycle: status, setup, unlock, lock.
 use std::collections::HashSet;
 use std::sync::Mutex;
+use std::time::Instant;
 use tauri::State;
 use zeroize::Zeroizing;
 
 use crate::crypto;
 use crate::slots;
-use crate::state::{AppState, PendingSetup, UnlockedVault};
+use crate::state::{AppState, PendingSetup, UnlockedVault, lock_and_wipe};
 use crate::types::{VaultStatus, WordCheck};
 use crate::vault_file::{self, VaultHeader};
 
@@ -107,6 +108,7 @@ pub fn finish_vault_setup(
         vault_key,
         connection,
         is_password_change_proven: false,
+        last_activity: Instant::now(),
     });
     app_state.pending_setup = None;
     Ok(true)
@@ -174,6 +176,7 @@ pub fn unlock_vault(
                 vault_key,
                 connection,
                 is_password_change_proven: false,
+                last_activity: Instant::now(),
             });
             // Unlocked with the password: a recovery left half-way isn't needed
             // any more. "Unlocked" and "pending recovery" never exist together.
@@ -191,10 +194,7 @@ pub fn lock_vault(state: State<Mutex<AppState>>) -> Result<(), String> {
         Err(_) => return Err("App state is unavailable".to_string()),
     };
 
-    // Dropping the old values wipes the keys (Zeroizing) and closes the file
-    app_state.unlocked = None;
-    app_state.pending_setup = None;
-    app_state.pending_recovery = None;
+    lock_and_wipe(&mut app_state);
     Ok(())
 }
 

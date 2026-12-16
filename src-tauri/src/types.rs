@@ -79,3 +79,13 @@ pub struct WordCheck {
     pub position: usize,
     pub word: String,
 }
+
+// Both directions: out from get_settings, in to update_settings. The same JSON
+// is what settings.rs stores (encrypted), so these names are a disk format too.
+// Nothing secret, so no Zeroize.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    pub auto_lock_minutes: u32, // 0 = never
+    pub clipboard_clear_seconds: u32,
+}

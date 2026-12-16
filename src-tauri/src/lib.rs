@@ -1,6 +1,9 @@
 mod commands;
 mod crypto;
+mod generator;
+mod idle_lock;
 mod items;
+mod settings;
 mod slots;
 mod state;
 mod strength;
@@ -27,6 +30,9 @@ pub fn run() {
                 pending_setup: None,
                 pending_recovery: None,
             }));
+            // After manage(): the thread reads the state, and state() panics
+            // if nothing was managed yet
+            idle_lock::start_idle_watch(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -49,7 +55,11 @@ pub fn run() {
             commands::items::toggle_favorite,
             commands::items::move_to_trash,
             commands::items::restore_from_trash,
-            commands::items::delete_permanently
+            commands::items::delete_permanently,
+            commands::generator::generate_password,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::idle_lock::report_activity
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
