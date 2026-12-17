@@ -41,7 +41,7 @@ function CopyValue({
       {clearSeconds === null ? (
         children
       ) : (
-        <span role="status" className="truncate text-label text-signal-success">
+        <span role="status" className="truncate text-label text-ink-secondary">
           Copied, clears in {clearSeconds}s
         </span>
       )}

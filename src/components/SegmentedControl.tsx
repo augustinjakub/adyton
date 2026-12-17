@@ -31,7 +31,7 @@ function SegmentedControl({
             type="button"
             onClick={() => onChange(option.value)}
             aria-pressed={isActive}
-            className={`flex-1 cursor-pointer rounded-sharp py-1 text-label font-medium transition-colors ${isActive ? "bg-surface-elevated text-ink-primary shadow-sm" : "text-ink-secondary hover:text-ink-primary"}`}
+            className={`flex-1 cursor-pointer rounded-sharp py-1 text-label font-medium transition-colors ${isActive ? "bg-surface-raised text-ink-primary shadow-glass" : "text-ink-secondary hover:text-ink-primary"}`}
           >
             {option.label}
           </button>

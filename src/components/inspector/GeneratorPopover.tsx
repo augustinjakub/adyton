@@ -42,7 +42,7 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
         role="dialog"
         aria-label="Password generator"
         onKeyDown={handleKeyDown}
-        className="absolute top-full right-0 z-30 mt-2 w-80 rounded-sharp border border-border-hairline bg-surface-elevated p-3 shadow-overlay"
+        className="absolute top-full right-0 z-30 mt-2 w-80 glass-panel p-3"
       >
         <div className="flex items-start gap-2">
           <p

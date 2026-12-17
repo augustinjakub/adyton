@@ -92,7 +92,7 @@ function CommandPalette({
           aria-modal="true"
           aria-label="Command palette"
           onKeyDown={handleKeyDown}
-          className="absolute inset-x-0 top-0 rounded-sharp border border-border-hairline bg-surface-elevated shadow-overlay"
+          className="absolute inset-x-0 top-0 glass-panel"
         >
           <PaletteSearchField
             query={query}

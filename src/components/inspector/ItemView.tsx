@@ -39,7 +39,7 @@ function ItemView({
         title={
           <h1 className="truncate text-title font-semibold">{detail.title}</h1>
         }
-        subtitle="Login"
+        subtitle={isInTrash ? "In Trash, read-only until restored" : "Login"}
         actions={
           isInTrash ? (
             <TrashActions

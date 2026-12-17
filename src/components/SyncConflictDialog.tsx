@@ -26,7 +26,7 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="conflict-title"
-        className="w-96 rounded-sharp border border-border-hairline bg-surface-elevated p-5 shadow-overlay"
+        className="w-96 glass-panel p-5"
       >
         <h2 id="conflict-title" className="text-title font-semibold">
           Both devices changed

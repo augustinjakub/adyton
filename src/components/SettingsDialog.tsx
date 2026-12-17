@@ -54,7 +54,7 @@ function SettingsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="w-104 rounded-sharp border border-border-hairline bg-surface-elevated shadow-overlay"
+        className="w-104 glass-panel"
       >
         <header className="flex items-center justify-between border-b border-border-inner px-5 py-3.5">
           <h2 id="settings-title" className="text-title font-semibold">

@@ -96,12 +96,20 @@ function Workspace({ onLocked }: WorkspaceProps) {
     }
   }
 
-  // Never while editing (the changes would be lost); in Audit an item can be listed twice
+  // Never while editing (the changes would be lost)
   function handleMove(step: number) {
     if (selection.mode === "edit" || selection.mode === "new") return;
-    if (activeView === "audit") return;
-    const index = visibleItems.findIndex((item) => item.id === selectedId);
-    const next = visibleItems[index + step];
+    let moveOrder = visibleItems;
+    if (activeView === "audit") {
+      // The order of the two Audit sections; an item listed in both counts once
+      const reusedItems = visibleItems.filter((item) => item.isReused);
+      const weakOnlyItems = visibleItems.filter(
+        (item) => item.isWeak && !item.isReused,
+      );
+      moveOrder = [...reusedItems, ...weakOnlyItems];
+    }
+    const index = moveOrder.findIndex((item) => item.id === selectedId);
+    const next = moveOrder[index + step];
     if (!next) return;
     setSelection({ mode: "view", id: next.id });
     // The row already exists, so it can be scrolled to before the re-render

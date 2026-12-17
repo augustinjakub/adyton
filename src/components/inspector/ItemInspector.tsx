@@ -33,7 +33,11 @@ function ItemInspector({
 
   //* Decrypt on demand load the detail only after a click, again on every new click
   useEffect(() => {
-    if (selectedId === null) return;
+    if (selectedId === null) {
+      // The logo page forgets the last item, so the next click never shows it
+      setDetail(null);
+      return;
+    }
 
     let ignore = false;
     async function loadDetail(id: string) {
@@ -77,16 +81,17 @@ function ItemInspector({
         onSelectItem={onSelectItem}
       />
     );
-  } else if (selectedId === null) {
+  } else if (selectedId === null || detail === null) {
+    // Nothing loaded yet: the logo page stays until the item arrives
     return (
       <div className="flex min-w-0 flex-col items-center justify-center gap-3 bg-surface-inspector pb-12">
         <AdytonMark size={20} className="text-ink-muted" />
         <p className="text-label text-ink-muted">No item selected</p>
       </div>
     );
-  } else if (detail === null || (isLoading && selection.mode === "edit")) {
-    // Nothing loaded yet. Edit never opens on the old item (⌘E while loading):
-    // it would decrypt and save the wrong item
+  } else if (isLoading && selection.mode === "edit") {
+    // Edit never opens on the old item (⌘E while loading): it would decrypt
+    // and save the wrong item
     return <div className="min-w-0 bg-surface-inspector" />;
   } else if (selection.mode === "edit") {
     content = (

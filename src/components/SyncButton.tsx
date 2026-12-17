@@ -41,7 +41,7 @@ function SyncButton({
       {message !== null && (
         <p
           role={message.isError ? "alert" : "status"}
-          className={`absolute top-1/2 left-full z-30 ml-2 w-max max-w-64 -translate-y-1/2 rounded-sharp border border-border-hairline bg-surface-elevated px-2.5 py-1.5 text-label shadow-overlay ${message.isError ? "text-signal-danger" : ""}`}
+          className={`absolute top-1/2 left-full z-30 ml-2 w-max max-w-64 -translate-y-1/2 glass-panel px-2.5 py-1.5 text-label ${message.isError ? "tile-danger text-signal-danger" : ""}`}
         >
           {message.text}
         </p>

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { WarningCircleIcon } from "@phosphor-icons/react";
 import type { VaultItemDetail } from "../../types/vault";
 
 type InspectorCalloutProps = {
@@ -8,25 +7,14 @@ type InspectorCalloutProps = {
   onGenerateNew?: () => void; // left out in edit mode, where shuffle is right there
 };
 
-// One warning line under the header
+// One plain line under the header: the list's amber dot, the reason, the fix
 function InspectorCallout({
   detail,
   onSelectItem,
   onGenerateNew,
 }: InspectorCalloutProps) {
   let message: ReactNode = null;
-  if (detail.deletedAt !== null) {
-    message = (
-      <>
-        <WarningCircleIcon
-          size={14}
-          weight="fill"
-          className="mr-1.5 inline align-text-bottom text-signal-warning"
-        />
-        This item is in Trash and read-only until restored.
-      </>
-    );
-  } else if (detail.reusedWith.length > 0) {
+  if (detail.reusedWith.length > 0) {
     message = (
       <>
         Shared with{" "}
@@ -36,7 +24,7 @@ function InspectorCallout({
             <button
               type="button"
               onClick={() => onSelectItem(sibling.id)}
-              className="cursor-pointer font-medium text-ink-primary underline decoration-border-hairline underline-offset-2 hover:decoration-ink-primary"
+              className="cursor-pointer text-ink-primary underline decoration-border-hairline underline-offset-2 hover:decoration-ink-primary"
             >
               {sibling.title}
             </button>
@@ -45,22 +33,22 @@ function InspectorCallout({
       </>
     );
   } else if (detail.isWeak) {
-    message = "Weak password. Replace it to secure this login.";
+    message = "Weak password";
   }
 
-  if (message === null) return null;
-
-  // Trash is read-only, so only the reused and weak lines offer a fix
-  const canGenerate = detail.deletedAt === null && onGenerateNew !== undefined;
+  // Trash says so in the header; it's read-only, so no fix is offered there
+  if (message === null || detail.deletedAt !== null) return null;
 
   return (
-    <div className="mb-5 flex items-center justify-between gap-4 border-l-2 border-signal-warning-fill py-0.5 pl-3">
-      <p className="text-label text-ink-secondary">{message}</p>
-      {canGenerate && (
+    // items-center centres the dot on the text's line box, not its baseline
+    <div className="mb-5 flex items-center gap-2.5 text-label">
+      <span className="lamp size-1.5 shrink-0 text-signal-warning-fill" />
+      <p className="min-w-0 truncate text-ink-secondary">{message}</p>
+      {onGenerateNew !== undefined && (
         <button
           type="button"
           onClick={onGenerateNew}
-          className="shrink-0 cursor-pointer text-label font-medium text-signal-warning hover:underline"
+          className="ml-auto shrink-0 cursor-pointer font-medium hover:underline"
         >
           Generate new
         </button>

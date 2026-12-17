@@ -36,7 +36,7 @@ function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="w-80 rounded-sharp border border-border-hairline bg-surface-elevated p-5 shadow-overlay"
+        className="w-80 glass-panel p-5"
       >
         <h2 id="confirm-title" className="text-title font-semibold">
           {title}
@@ -51,7 +51,12 @@ function ConfirmDialog({
           >
             Cancel
           </button>
-          <button type="button" onClick={onConfirm} className="btn btn-danger">
+          {/* Hover lights the edge: a stronger tint would drop the red text below 4.5:1 */}
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="btn tile-danger text-signal-danger shadow-highlight hover:border-signal-danger-fill"
+          >
             {confirmLabel}
           </button>
         </div>
