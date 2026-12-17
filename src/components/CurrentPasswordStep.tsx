@@ -48,11 +48,11 @@ function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
           autoFocus
           autoComplete="current-password"
           spellCheck={false}
-          className={`field py-2 font-mono ${error === null ? "" : "border-signal-warning caret-signal-warning"}`}
+          className={`field py-2 font-mono ${error === null ? "" : "border-signal-danger caret-signal-danger"}`}
         />
       </label>
       {/* Always there, so nothing moves when the error appears */}
-      <p role="alert" className="h-3.5 text-micro text-signal-warning">
+      <p role="alert" className="h-3.5 text-micro text-signal-danger">
         {error}
       </p>
       <div className="mt-2 flex justify-between">

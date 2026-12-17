@@ -55,7 +55,7 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
         </button>
       </form>
       {error !== null && (
-        <p role="alert" className="mt-1.5 text-micro text-signal-warning">
+        <p role="alert" className="mt-1.5 text-micro text-signal-danger">
           {error}
         </p>
       )}

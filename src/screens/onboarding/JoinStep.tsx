@@ -83,7 +83,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
             />
           </label>
           {/* Always there, so the layout doesn't jump when a message appears */}
-          <p role="alert" className="min-h-4 text-micro text-signal-warning">
+          <p role="alert" className="min-h-4 text-micro text-signal-danger">
             {error}
           </p>
         </div>

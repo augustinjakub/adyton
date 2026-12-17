@@ -3,9 +3,9 @@ type HighlightedPasswordProps = {
 };
 
 function getCharColor(char: string) {
-  if (/\d/.test(char)) return "text-accent";
+  if (/\d/.test(char)) return "text-ink-secondary";
   if (/\p{L}/u.test(char)) return "";
-  return "text-ink-secondary";
+  return "text-ink-muted";
 }
 
 function HighlightedPassword({ password }: HighlightedPasswordProps) {

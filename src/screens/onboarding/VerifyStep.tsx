@@ -67,7 +67,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
         className={
           error === null
             ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-warning"
+            : "mt-1 text-label text-signal-danger"
         }
       >
         {error === null ? "Fill in the 3 missing words from your paper" : error}
@@ -103,7 +103,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
                     className={`field py-1 font-mono text-label ${
                       answers[answerIndex] !== "" &&
                       !isBip39Word(answers[answerIndex])
-                        ? "not-focus:border-signal-warning"
+                        ? "not-focus:border-signal-danger"
                         : ""
                     }`}
                   />

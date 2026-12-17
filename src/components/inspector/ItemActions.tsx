@@ -52,7 +52,7 @@ function ItemActions({
         title="Favorite"
         aria-label="Favorite"
         aria-pressed={detail.isFavorite}
-        className={`icon-btn size-8 ${detail.isFavorite ? "text-accent" : ""}`}
+        className={`icon-btn size-8 ${detail.isFavorite ? "text-signal-warning-fill" : ""}`}
       >
         <StarIcon size={18} weight={detail.isFavorite ? "fill" : "regular"} />
       </button>

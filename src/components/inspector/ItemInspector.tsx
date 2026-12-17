@@ -60,6 +60,10 @@ function ItemInspector({
     onSaved(id);
   }
 
+  // A new click whose detail hasn't arrived yet: the old item stays, frozen
+  const isLoading =
+    selectedId !== null && detail !== null && detail.id !== selectedId;
+
   let content;
   if (selection.mode === "new") {
     // A new item has nothing to load
@@ -73,15 +77,17 @@ function ItemInspector({
         onSelectItem={onSelectItem}
       />
     );
-  } else if (detail === null || detail.id !== selectedId) {
-    // Also true between a new click and its answer, so the previous item
-    // never shows under the new selection
+  } else if (selectedId === null) {
     return (
       <div className="flex min-w-0 flex-col items-center justify-center gap-3 bg-surface-inspector pb-12">
         <AdytonMark size={20} className="text-ink-muted" />
         <p className="text-label text-ink-muted">No item selected</p>
       </div>
     );
+  } else if (detail === null || (isLoading && selection.mode === "edit")) {
+    // Nothing loaded yet. Edit never opens on the old item (⌘E while loading):
+    // it would decrypt and save the wrong item
+    return <div className="min-w-0 bg-surface-inspector" />;
   } else if (selection.mode === "edit") {
     content = (
       <ItemForm
@@ -109,7 +115,10 @@ function ItemInspector({
   // One scroll pane for new, edit and view, so switching never remounts it
   return (
     <div className="min-w-0 overflow-y-auto bg-surface-inspector">
-      <div className="max-w-2xl px-10 py-7">{content}</div>
+      {/* inert: the old item can't be clicked, copied or focused */}
+      <div inert={isLoading} className="max-w-2xl px-10 py-7">
+        {content}
+      </div>
     </div>
   );
 }

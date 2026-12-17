@@ -126,9 +126,14 @@ function ItemForm({
     }
   }
 
-  // maxLength: the same limits as Rust (commands/items.rs), which is the real rule
+  // maxLength: the same limits as Rust (commands/items.rs), which is the real rule.
+  // Grid: the buttons come last in the DOM (Tab: title → fields → buttons)
+  // but sit in the header's row, in the second column
   return (
-    <form onSubmit={handleSubmit}>
+    <form
+      onSubmit={handleSubmit}
+      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4"
+    >
       <InspectorHeader
         icon={
           <VaultIcon
@@ -150,65 +155,69 @@ function ItemForm({
           />
         }
         subtitle={isNew ? "New login" : "Login"}
-        actions={
-          <FormActions
-            isNew={isNew}
-            canSave={canSave}
-            isFavorite={fields.isFavorite}
-            onToggleFavorite={() =>
-              setFields({ ...fields, isFavorite: !fields.isFavorite })
-            }
-            onCancel={onCancel}
-          />
-        }
       />
-      {/* The reused/weak line stays while editing, so the rows don't jump */}
-      {detail !== null && (
-        <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
-      )}
-      <div className="border-t border-border-inner">
-        <LedgerRow label="Username">
-          <input
-            type="text"
-            aria-label="Username"
-            value={fields.username}
-            onChange={(e) => setFields({ ...fields, username: e.target.value })}
-            placeholder="you@domain.com"
-            maxLength={500}
-            spellCheck={false}
-            className="field-inline h-6.5 leading-6"
-          />
-        </LedgerRow>
-        <LedgerRow label="Password">
-          <PasswordField
-            value={password}
-            onChange={setPassword}
-            startRevealed={withNewPassword}
-          />
-        </LedgerRow>
-        <LedgerRow label="Website">
-          <input
-            type="text"
-            aria-label="Website"
-            value={fields.website}
-            onChange={(e) => setFields({ ...fields, website: e.target.value })}
-            placeholder="https://github.com"
-            maxLength={2000}
-            spellCheck={false}
-            className="field-inline h-6.5 font-mono text-label leading-6"
-          />
-        </LedgerRow>
-        <LedgerRow label="Notes">
-          <textarea
-            rows={4}
-            aria-label="Notes"
-            value={fields.notes}
-            onChange={(e) => setFields({ ...fields, notes: e.target.value })}
-            placeholder="Recovery notes, security questions, SSH details…"
-            maxLength={10000}
-            className="field-inline resize-y leading-6 text-ink-secondary"
-          />
-        </LedgerRow>
+      <div className="col-span-2">
+        {/* The reused/weak line stays while editing, so the rows don't jump */}
+        {detail !== null && (
+          <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
+        )}
+        <div className="border-t border-border-inner">
+          <LedgerRow label="Username">
+            <input
+              type="text"
+              aria-label="Username"
+              value={fields.username}
+              onChange={(e) => setFields({ ...fields, username: e.target.value })}
+              placeholder="you@domain.com"
+              maxLength={500}
+              spellCheck={false}
+              className="field-inline h-6.5 leading-6"
+            />
+          </LedgerRow>
+          <LedgerRow label="Password">
+            <PasswordField
+              value={password}
+              onChange={setPassword}
+              startRevealed={withNewPassword}
+            />
+          </LedgerRow>
+          <LedgerRow label="Website">
+            <input
+              type="text"
+              aria-label="Website"
+              value={fields.website}
+              onChange={(e) => setFields({ ...fields, website: e.target.value })}
+              placeholder="https://github.com"
+              maxLength={2000}
+              spellCheck={false}
+              className="field-inline h-6.5 font-mono text-label leading-6"
+            />
+          </LedgerRow>
+          <LedgerRow label="Notes">
+            {/* As many rows as the note has lines, so it's as tall as in view mode */}
+            <textarea
+              rows={fields.notes.split("\n").length}
+              aria-label="Notes"
+              value={fields.notes}
+              onChange={(e) => setFields({ ...fields, notes: e.target.value })}
+              placeholder="Recovery notes, security questions, SSH details…"
+              maxLength={10000}
+              className="field-inline resize-none leading-6 text-ink-secondary"
+            />
+          </LedgerRow>
+        </div>
+      </div>
+      {/* mb-6 like the header, so both centre on the same line */}
+      <div className="col-start-2 row-start-1 mb-6 flex items-center gap-1.5 self-center">
+        <FormActions
+          isNew={isNew}
+          canSave={canSave}
+          isFavorite={fields.isFavorite}
+          onToggleFavorite={() =>
+            setFields({ ...fields, isFavorite: !fields.isFavorite })
+          }
+          onCancel={onCancel}
+        />
       </div>
     </form>
   );

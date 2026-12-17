@@ -3,8 +3,8 @@ import type { StrengthSummary } from "../types/vault";
 //* shows a strength result never computes it, doesn't use password just strngth
 function StrengthMeter({ strength }: { strength: StrengthSummary }) {
   const isWeak = strength.score <= 2;
-  const barColor = isWeak ? "bg-signal-warning" : "bg-accent";
-  const textColor = isWeak ? "text-signal-warning" : "text-accent";
+  const barColor = isWeak ? "bg-signal-warning-fill" : "bg-signal-success-fill";
+  const textColor = isWeak ? "text-signal-warning" : "text-signal-success";
 
   return (
     <div className="flex items-center gap-2">

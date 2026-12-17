@@ -36,7 +36,7 @@ function InspectorCallout({
             <button
               type="button"
               onClick={() => onSelectItem(sibling.id)}
-              className="cursor-pointer font-medium text-ink-primary underline decoration-border-hairline underline-offset-2 hover:text-accent"
+              className="cursor-pointer font-medium text-ink-primary underline decoration-border-hairline underline-offset-2 hover:decoration-ink-primary"
             >
               {sibling.title}
             </button>
@@ -54,7 +54,7 @@ function InspectorCallout({
   const canGenerate = detail.deletedAt === null && onGenerateNew !== undefined;
 
   return (
-    <div className="mb-5 flex items-center justify-between gap-4 border-l-2 border-signal-warning py-0.5 pl-3">
+    <div className="mb-5 flex items-center justify-between gap-4 border-l-2 border-signal-warning-fill py-0.5 pl-3">
       <p className="text-label text-ink-secondary">{message}</p>
       {canGenerate && (
         <button

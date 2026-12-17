@@ -70,7 +70,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
         className={
           error === null
             ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-warning"
+            : "mt-1 text-label text-signal-danger"
         }
       >
         {error === null
@@ -95,7 +95,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
                 autoCorrect="off"
                 spellCheck={false}
                 aria-label={`Word ${index + 1}`}
-                className={`field py-1 font-mono text-label ${word !== "" && !isBip39Word(word) ? "not-focus:border-signal-warning" : ""}`}
+                className={`field py-1 font-mono text-label ${word !== "" && !isBip39Word(word) ? "not-focus:border-signal-danger" : ""}`}
               />
             </li>
           ))}

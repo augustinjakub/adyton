@@ -70,7 +70,7 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
             value={wordCount}
             onChange={(e) => setWordCount(Number(e.target.value))}
             aria-label="Words"
-            className="flex-1 cursor-pointer accent-accent"
+            className="flex-1 cursor-pointer accent-ink-primary"
           />
           <span className="tabular-nums">{wordCount} words</span>
           <button

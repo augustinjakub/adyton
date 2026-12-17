@@ -31,7 +31,7 @@ function FormActions({
         title="Favorite"
         aria-label="Favorite"
         aria-pressed={isFavorite}
-        className={`icon-btn size-8 ${isFavorite ? "text-accent" : ""}`}
+        className={`icon-btn size-8 ${isFavorite ? "text-signal-warning-fill" : ""}`}
       >
         <StarIcon size={18} weight={isFavorite ? "fill" : "regular"} />
       </button>

@@ -4,7 +4,7 @@ type InspectorHeaderProps = {
   icon: ReactNode;
   title: ReactNode;
   subtitle: string;
-  actions: ReactNode;
+  actions?: ReactNode; // ItemForm leaves it out and places its buttons itself
 };
 
 function InspectorHeader({
@@ -20,7 +20,9 @@ function InspectorHeader({
         <div className="h-7">{title}</div>
         <p className="text-label text-ink-muted">{subtitle}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+      {actions !== undefined && (
+        <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+      )}
     </header>
   );
 }

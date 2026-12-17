@@ -40,7 +40,7 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
 
   return (
     <div className="flex w-full max-w-80 flex-col  items-center animate-fade-in motion-reduce:animate-none">
-      <AdytonMark size={40} className="mb-2 text-accent" />
+      <AdytonMark size={40} className="mb-2" />
       <h1 className="text-title font-semibold">Adyton</h1>
 
       <p
@@ -48,7 +48,7 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
         className={
           error === null
             ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-warning"
+            : "mt-1 text-label text-signal-danger"
         }
       >
         {error === null ? "Enter your password to unlock" : error}
@@ -74,7 +74,7 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
             className={
               error === null
                 ? "field py-2 pr-9 font-mono placeholder:font-sans"
-                : "field py-2 pr-9 font-mono placeholder:font-sans border-signal-warning caret-signal-warning"
+                : "field py-2 pr-9 font-mono placeholder:font-sans border-signal-danger caret-signal-danger"
             }
           />
 

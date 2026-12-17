@@ -58,7 +58,7 @@ function PasswordField({
             title="Generate password"
             aria-label="Generate password"
             aria-expanded={isGeneratorOpen}
-            className={`icon-btn size-6 ${isGeneratorOpen ? "text-accent" : ""}`}
+            className={`icon-btn size-6 ${isGeneratorOpen ? "bg-surface-selected text-ink-primary" : ""}`}
           >
             <ShuffleIcon size={16} />
           </button>

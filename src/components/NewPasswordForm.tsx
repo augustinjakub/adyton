@@ -109,7 +109,7 @@ function NewPasswordForm({
             {isRevealed ? "Hide passwords" : "Show passwords"}
           </button>
           {message !== null && (
-            <span role="alert" className="text-signal-warning">
+            <span role="alert" className="text-signal-danger">
               {message}
             </span>
           )}

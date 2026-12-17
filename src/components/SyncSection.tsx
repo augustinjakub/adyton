@@ -25,7 +25,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
 
   if (syncSettings === "failed") {
     return (
-      <p role="alert" className="text-label text-signal-warning">
+      <p role="alert" className="text-label text-signal-danger">
         Couldn't read the sync settings
       </p>
     );
@@ -52,7 +52,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
             className={
               error === null
                 ? "mt-0.5 truncate text-label text-ink-secondary"
-                : "mt-0.5 truncate text-label text-signal-warning"
+                : "mt-0.5 truncate text-label text-signal-danger"
             }
           >
             {description}

@@ -32,7 +32,7 @@ function WindowControls() {
       <button
         type="button"
         aria-label="Close"
-        className="flex w-11.5 items-center justify-center text-ink-secondary transition-colors hover:bg-signal-warning-wash hover:text-signal-warning"
+        className="flex w-11.5 items-center justify-center text-ink-secondary transition-colors hover:bg-signal-danger-wash hover:text-signal-danger"
         onClick={() => getCurrentWindow().close()}
       >
         <XIcon size={14} weight="light" />
