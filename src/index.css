@@ -94,40 +94,40 @@
   --color-ink-inverse: light-dark(#ffffff, #111111); /* text on an ink button */
   --color-focus: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.55));
 
-  /* Signals, the only colours: "stained glass" jewel tones (Kuba, 17.12):
-     emerald, amber, ruby. Dark mode: bright, as if lit from behind; light
-     mode: the same hues deeper. Text 4.5:1, -fill shapes 3:1 everywhere */
-  --color-signal-success: light-dark(#05714f, #2fd08a);
-  --color-signal-success-fill: light-dark(#0c9467, #2fd08a);
+  /* Signals, the only colours: the macOS window buttons (Kuba, 17.12), measured in
+     Display P3 (the Mac screen's colour space), so dark mode matches them. Light mode: deeper
+     shades of the same hues. Text 4.5:1, -fill shapes 3:1 everywhere */
+  --color-signal-success: light-dark(#3b7518, color(display-p3 0.447 0.784 0.275));
+  --color-signal-success-fill: light-dark(#4f9a22, color(display-p3 0.447 0.784 0.275));
   --color-signal-success-wash: light-dark(
-    rgb(12 148 103 / 0.12),
-    rgb(47 208 138 / 0.16)
+    rgb(79 154 34 / 0.12),
+    color(display-p3 0.447 0.784 0.275 / 0.16)
   );
   --color-signal-success-edge: light-dark(
-    rgb(12 148 103 / 0.35),
-    rgb(47 208 138 / 0.4)
+    rgb(79 154 34 / 0.35),
+    color(display-p3 0.447 0.784 0.275 / 0.4)
   );
 
-  --color-signal-warning: light-dark(#94540a, #ffab2e);
-  --color-signal-warning-fill: light-dark(#c27012, #ffab2e);
+  --color-signal-warning: light-dark(#7f6200, color(display-p3 0.969 0.796 0.169));
+  --color-signal-warning-fill: light-dark(#a88300, color(display-p3 0.969 0.796 0.169));
   --color-signal-warning-wash: light-dark(
-    rgb(194 112 18 / 0.12),
-    rgb(255 171 46 / 0.16)
+    rgb(168 131 0 / 0.12),
+    color(display-p3 0.969 0.796 0.169 / 0.16)
   );
   --color-signal-warning-edge: light-dark(
-    rgb(194 112 18 / 0.35),
-    rgb(255 171 46 / 0.4)
+    rgb(168 131 0 / 0.35),
+    color(display-p3 0.969 0.796 0.169 / 0.4)
   );
 
-  --color-signal-danger: light-dark(#b3163c, #ff5a7a);
-  --color-signal-danger-fill: light-dark(#d92b55, #ff5a7a);
+  --color-signal-danger: light-dark(#a8392d, color(display-p3 0.91 0.455 0.408));
+  --color-signal-danger-fill: light-dark(#d1564a, color(display-p3 0.91 0.455 0.408));
   --color-signal-danger-wash: light-dark(
-    rgb(217 43 85 / 0.12),
-    rgb(255 90 122 / 0.16)
+    rgb(209 86 74 / 0.12),
+    color(display-p3 0.91 0.455 0.408 / 0.14)
   );
   --color-signal-danger-edge: light-dark(
-    rgb(217 43 85 / 0.35),
-    rgb(255 90 122 / 0.4)
+    rgb(209 86 74 / 0.35),
+    color(display-p3 0.91 0.455 0.408 / 0.4)
   );
 }
 
