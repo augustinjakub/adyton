@@ -2,6 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
   AppSettings,
+  SyncKeep,
+  SyncResult,
+  SyncSettings,
   VaultItemDetail,
   VaultItemInput,
   VaultItemSummary,
@@ -90,6 +93,16 @@ export async function finishVaultSetup(
 // Rust: commands::vault::unlock_vault (Argon2id, then try to open the Master Slot)
 export async function unlockVault(masterPassword: string): Promise<boolean> {
   return invoke<boolean>("unlock_vault", { masterPassword });
+}
+
+// "Add this device": download the vault from a sync server and unlock it.
+// Rust: commands::sync_join::join_sync. false = wrong master password, like unlock.
+export async function joinSync(
+  serverUrl: string,
+  syncCode: string,
+  masterPassword: string,
+): Promise<boolean> {
+  return invoke<boolean>("join_sync", { serverUrl, syncCode, masterPassword });
 }
 
 // Changing the password takes two calls, like recovery: the current password
@@ -188,4 +201,31 @@ export async function updateSettings(
   settings: AppSettings,
 ): Promise<AppSettings> {
   return invoke<AppSettings>("update_settings", { settings });
+}
+
+// Rust: commands::sync::connect_sync. Uploads this vault as version 1 and
+// returns the new sync code. The upload runs without Rust's lock.
+export async function connectSync(serverUrl: string): Promise<string> {
+  return invoke<string>("connect_sync", { serverUrl });
+}
+
+// Rust: commands::sync::get_sync_settings, read from the encrypted state file
+export async function getSyncSettings(): Promise<SyncSettings | null> {
+  return invoke<SyncSettings | null>("get_sync_settings");
+}
+
+// Rust: commands::sync::disconnect_sync. Forgets the server on this device only.
+export async function disconnectSync(): Promise<void> {
+  await invoke("disconnect_sync");
+}
+
+// Rust: commands::sync::sync_now. Changed here → upload; otherwise download a
+// newer copy (an older one is refused: rollback protection).
+export async function syncNow(): Promise<SyncResult> {
+  return invoke<SyncResult>("sync_now");
+}
+
+// Rust: commands::sync::resolve_sync_conflict, after syncNow said "conflict"
+export async function resolveSyncConflict(keep: SyncKeep): Promise<SyncResult> {
+  return invoke<SyncResult>("resolve_sync_conflict", { keep });
 }

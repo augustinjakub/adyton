@@ -49,3 +49,15 @@ export type VaultItemInput = {
   notes: string;
   isFavorite: boolean;
 };
+
+// Settings' sync section (Rust: SyncSettings). The code is shown so other
+// devices can join; null from getSyncSettings = not connected.
+export type SyncSettings = {
+  serverUrl: string;
+  syncCode: string;
+};
+
+// What one sync did (Rust: commands::sync). "conflict" = both sides changed;
+// the user then picks which copy to keep.
+export type SyncResult = "uploaded" | "downloaded" | "upToDate" | "conflict";
+export type SyncKeep = "thisDevice" | "server";

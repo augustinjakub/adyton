@@ -14,8 +14,9 @@ const ARGON2_MEMORY_KIB: u32 = 65536; // 64 MiB
 const ARGON2_PASSES: u32 = 3;
 const ARGON2_LANES: u32 = 4;
 
-// HKDF label: ties the derived key to this one purpose
+// HKDF labels: each ties a derived key to one purpose
 const RECOVERY_KEY_INFO: &[u8] = b"adyton/v1/recovery-key";
+const SYNC_KEY_INFO: &[u8] = b"adyton/v1/sync-key";
 
 // The nonce isn't secret: it's stored next to the ciphertext for decrypt()
 pub struct Encrypted {
@@ -112,12 +113,22 @@ fn normalize_password(password: &str) -> Zeroizing<String> {
 
 // Recovery entropy -> Recovery Key. No Argon2 needed: 256 random bits can't be guessed.
 pub fn derive_recovery_key(entropy: &[u8; 32]) -> Result<Zeroizing<[u8; 32]>, String> {
-    // No salt: the entropy is already uniformly random (RFC 5869 §3.1)
-    let hkdf = Hkdf::<Sha256>::new(None, entropy);
+    expand_key(entropy, RECOVERY_KEY_INFO)
+}
 
-    let mut recovery_key = Zeroizing::new([0u8; 32]);
-    match hkdf.expand(RECOVERY_KEY_INFO, recovery_key.as_mut_slice()) {
-        Ok(()) => Ok(recovery_key),
+// Vault Key -> Sync Key, used only for sync bundles (one key per purpose)
+pub fn derive_sync_key(vault_key: &[u8; 32]) -> Result<Zeroizing<[u8; 32]>, String> {
+    expand_key(vault_key, SYNC_KEY_INFO)
+}
+
+// HKDF-SHA256 from a random 256-bit key and a purpose label
+fn expand_key(input_key: &[u8; 32], info: &[u8]) -> Result<Zeroizing<[u8; 32]>, String> {
+    // No salt: the input is already uniformly random (RFC 5869 §3.1)
+    let hkdf = Hkdf::<Sha256>::new(None, input_key);
+
+    let mut output_key = Zeroizing::new([0u8; 32]);
+    match hkdf.expand(info, output_key.as_mut_slice()) {
+        Ok(()) => Ok(output_key),
         Err(_) => Err("Key derivation failed".to_string()),
     }
 }
@@ -427,6 +438,19 @@ mod tests {
         let expected = "08258cd40afed4289dd0247d9dc3086105457b6fef12bcf3c1d1885c275144d8";
 
         let key = derive_recovery_key(&entropy).unwrap();
+
+        assert_eq!(hex::encode(*key), expected);
+    }
+
+    // Pins the sync label. Expected value from OpenSSL 4.1 (same input key as above):
+    // openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt hexkey:68a79eaca2324873eacc50cb9c6eca8cc68ea5d936f98787c60c7ebc74e6ce7c -kdfopt info:adyton/v1/sync-key HKDF
+    #[test]
+    fn derive_sync_key_matches_openssl_with_our_label() {
+        let mut vault_key = [0u8; 32];
+        hex::decode_to_slice(BIP39_VECTORS[4].0, &mut vault_key).unwrap();
+        let expected = "989e3d96840ce0d0af9354a2c728c921b81e53188518e8730c53b8bb297d772e";
+
+        let key = derive_sync_key(&vault_key).unwrap();
 
         assert_eq!(hex::encode(*key), expected);
     }

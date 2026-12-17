@@ -7,4 +7,6 @@ pub mod items;
 pub mod password_change;
 pub mod recovery;
 pub mod settings;
+pub mod sync;
+pub mod sync_join;
 pub mod vault;

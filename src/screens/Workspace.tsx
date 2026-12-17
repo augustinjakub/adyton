@@ -4,6 +4,8 @@ import NavRail from "../components/NavRail";
 import VaultList from "../components/VaultList";
 import ItemInspector from "../components/inspector/ItemInspector";
 import SettingsDialog from "../components/SettingsDialog";
+import SyncConflictDialog from "../components/SyncConflictDialog";
+import SyncButton from "../components/SyncButton";
 import type {
   ActiveView,
   VaultSelection,
@@ -12,6 +14,7 @@ import type {
 import useVault from "../hooks/useVault";
 import useSettings from "../hooks/useSettings";
 import useIdleLock from "../hooks/useIdleLock";
+import useSync from "../hooks/useSync";
 import {
   filterItemsForView,
   getSelectedId,
@@ -31,7 +34,8 @@ function Workspace({ onLocked }: WorkspaceProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const { items, refresh } = useVault();
-  const { settings, changeSettings } = useSettings();
+  const { settings, changeSettings, reloadSettings } = useSettings();
+  const sync = useSync(() => setIsSettingsOpen(true), handleVaultDownloaded);
 
   useIdleLock(onLocked);
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
@@ -72,6 +76,13 @@ function Workspace({ onLocked }: WorkspaceProps) {
     }
   }
 
+  // A sync replaced vault.db: the selected item may be gone, the settings changed
+  function handleVaultDownloaded() {
+    setSelection({ mode: "none" });
+    refresh();
+    reloadSettings();
+  }
+
   // Show the saved item
   function handleSaved(id: string) {
     setSelection({ mode: "view", id });
@@ -88,6 +99,15 @@ function Workspace({ onLocked }: WorkspaceProps) {
         hasAuditIssues={hasAuditIssues}
         onNewItem={handleNewItem}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        syncButton={
+          <SyncButton
+            isSyncing={sync.isSyncing}
+            isSpinning={sync.isSpinning}
+            message={sync.message}
+            onSync={sync.startSync}
+            onTurnFinished={sync.finishTurn}
+          />
+        }
       />
       <VaultList
         activeView={activeView}
@@ -106,12 +126,22 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onCancel={handleCancel}
         onSaved={handleSaved}
       />
-      {/* settings is null for a moment after unlock, until the backend answers */}
-      {isSettingsOpen && settings !== null && (
-        <SettingsDialog
-          settings={settings}
-          onChange={changeSettings}
-          onClose={() => setIsSettingsOpen(false)}
+      {/* Opens only once both are loaded, so it appears complete, without a jump */}
+      {isSettingsOpen &&
+        settings !== null &&
+        sync.syncSettings !== "loading" && (
+          <SettingsDialog
+            settings={settings}
+            onChange={changeSettings}
+            syncSettings={sync.syncSettings}
+            onSyncSettingsChange={sync.setSyncSettings}
+            onClose={() => setIsSettingsOpen(false)}
+          />
+        )}
+      {sync.isConflict && (
+        <SyncConflictDialog
+          onKeep={sync.resolveConflict}
+          onCancel={sync.cancelConflict}
         />
       )}
     </div>

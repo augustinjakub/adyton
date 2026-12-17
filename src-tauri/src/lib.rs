@@ -8,6 +8,9 @@ mod settings;
 mod slots;
 mod state;
 mod strength;
+mod sync_bundle;
+mod sync_client;
+mod sync_state;
 mod types;
 mod vault_file;
 
@@ -64,7 +67,13 @@ pub fn run() {
             commands::settings::update_settings,
             commands::idle_lock::report_activity,
             commands::clipboard::copy_item_secret,
-            commands::clipboard::clear_clipboard
+            commands::clipboard::clear_clipboard,
+            commands::sync::connect_sync,
+            commands::sync::get_sync_settings,
+            commands::sync::disconnect_sync,
+            commands::sync::sync_now,
+            commands::sync::resolve_sync_conflict,
+            commands::sync_join::join_sync
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

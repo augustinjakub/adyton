@@ -6,6 +6,8 @@ import type { AppSettings } from "../types/vault";
 function useSettings() {
   // null until the backend answers
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  // Bumped after a sync download: the new vault.db brings its own settings
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -18,7 +20,7 @@ function useSettings() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadCount]);
 
   // The backend checks the whole object, stores it and answers with what it saved
   async function changeSettings(newSettings: AppSettings) {
@@ -26,7 +28,11 @@ function useSettings() {
     setSettings(saved);
   }
 
-  return { settings, changeSettings };
+  return {
+    settings,
+    changeSettings,
+    reloadSettings: () => setReloadCount(reloadCount + 1),
+  };
 }
 
 export default useSettings;

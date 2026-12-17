@@ -89,3 +89,12 @@ pub struct AppSettings {
     pub auto_lock_minutes: u32, // 0 = never
     pub clipboard_clear_seconds: u32,
 }
+
+// Out to Settings: the server and the code, so other devices can join.
+// The code reaches JS by design (it's shown on screen); the Rust copy is wiped.
+#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncSettings {
+    pub server_url: String,
+    pub sync_code: String,
+}

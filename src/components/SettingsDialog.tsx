@@ -1,12 +1,15 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { XIcon } from "@phosphor-icons/react";
-import type { AppSettings } from "../types/vault";
+import type { AppSettings, SyncSettings } from "../types/vault";
 import SegmentedControl from "./SegmentedControl";
 import MasterPasswordSection from "./MasterPasswordSection";
+import SyncSection from "./SyncSection";
 
 type SettingsDialogProps = {
   settings: AppSettings;
   onChange: (settings: AppSettings) => void;
+  syncSettings: SyncSettings | null | "failed";
+  onSyncSettingsChange: (syncSettings: SyncSettings | null) => void;
   onClose: () => void;
 };
 
@@ -25,7 +28,13 @@ const CLIPBOARD_OPTIONS = [
   { label: "90 s", value: "90" },
 ];
 
-function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
+function SettingsDialog({
+  settings,
+  onChange,
+  syncSettings,
+  onSyncSettingsChange,
+  onClose,
+}: SettingsDialogProps) {
   function handleScrimClick(event: MouseEvent) {
     if (event.target === event.currentTarget) onClose();
   }
@@ -94,6 +103,12 @@ function SettingsDialog({ settings, onChange, onClose }: SettingsDialogProps) {
           </section>
           <section className="py-4">
             <MasterPasswordSection />
+          </section>
+          <section className="py-4">
+            <SyncSection
+              syncSettings={syncSettings}
+              onChange={onSyncSettingsChange}
+            />
           </section>
         </div>
       </div>

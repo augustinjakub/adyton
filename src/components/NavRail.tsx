@@ -1,5 +1,5 @@
+import type { ReactNode } from "react";
 import {
-  ArrowsClockwiseIcon,
   CardsThreeIcon,
   GearSixIcon,
   PlusIcon,
@@ -19,6 +19,7 @@ type NavRailProps = {
   onNewItem: () => void;
   onLock: () => void;
   onOpenSettings: () => void;
+  syncButton: ReactNode;
   hasAuditIssues: boolean;
 };
 
@@ -39,6 +40,7 @@ function NavRail({
   onNewItem,
   onLock,
   onOpenSettings,
+  syncButton,
   hasAuditIssues,
 }: NavRailProps) {
   async function handleLock() {
@@ -76,12 +78,7 @@ function NavRail({
         })}
       </div>
       <div className="flex flex-col items-center gap-2">
-        <NavRailItem
-          variant="utility"
-          icon={<ArrowsClockwiseIcon size={22} weight="light" />}
-          label="Sync Vault"
-          onClick={() => {}}
-        />
+        {syncButton}
         <NavRailItem
           variant="utility"
           icon={<LockIcon size={22} weight="light" />}

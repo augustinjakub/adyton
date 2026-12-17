@@ -40,9 +40,10 @@ function SetupOption({
 
 type WelcomeStepProps = {
   onCreateVault: () => void;
+  onJoinVault: () => void;
 };
 
-function WelcomeStep({ onCreateVault }: WelcomeStepProps) {
+function WelcomeStep({ onCreateVault, onJoinVault }: WelcomeStepProps) {
   return (
     <div className="w-full max-w-80 animate-fade-in motion-reduce:animate-none">
       <h1 className="text-title font-semibold">Welcome to Adyton</h1>
@@ -67,7 +68,7 @@ function WelcomeStep({ onCreateVault }: WelcomeStepProps) {
           icon={DevicesIcon}
           title="Add this device"
           description="Join a vault you already use elsewhere"
-          disabled
+          onClick={onJoinVault}
         />
       </div>
     </div>

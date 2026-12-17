@@ -3,13 +3,14 @@ import WelcomeStep from "./onboarding/WelcomeStep";
 import PasswordStep from "./onboarding/PasswordStep";
 import PhraseStep from "./onboarding/PhraseStep";
 import VerifyStep from "./onboarding/VerifyStep";
+import JoinStep from "./onboarding/JoinStep";
 import WindowControls from "../components/WindowControls";
 
 type OnboardingProps = {
   onCreated: () => void;
 };
 
-type Step = "welcome" | "password" | "phrase" | "verify";
+type Step = "welcome" | "password" | "phrase" | "verify" | "join";
 
 function Onboarding({ onCreated }: OnboardingProps) {
   const [step, setStep] = useState<Step>("welcome");
@@ -22,7 +23,16 @@ function Onboarding({ onCreated }: OnboardingProps) {
 
   let content;
   if (step === "welcome") {
-    content = <WelcomeStep onCreateVault={() => setStep("password")} />;
+    content = (
+      <WelcomeStep
+        onCreateVault={() => setStep("password")}
+        onJoinVault={() => setStep("join")}
+      />
+    );
+  } else if (step === "join") {
+    content = (
+      <JoinStep onBack={() => setStep("welcome")} onJoined={onCreated} />
+    );
   } else if (step === "password") {
     content = (
       <PasswordStep
