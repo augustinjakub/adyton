@@ -3,7 +3,19 @@ import { BRAND_ICONS } from "../utils/brandIcons";
 type VaultIconProps = {
   title: string;
   website: string;
-  size?: "list" | "inspector";
+  size?: "palette" | "list" | "inspector";
+};
+
+const BRAND_SIZES = {
+  palette: "size-5 p-0.5",
+  list: "size-8 p-1",
+  inspector: "size-10 p-1",
+};
+
+const INITIALS_SIZES = {
+  palette: "size-5 rounded-micro text-micro",
+  list: "size-8 rounded-sharp text-label",
+  inspector: "size-10 rounded-tile text-ui",
 };
 
 //? there will be only pre downloaded icons that come with the app, Loading icons from the web
@@ -27,7 +39,6 @@ function getInitials(title: string) {
 }
 function VaultIcon({ title, website, size = "list" }: VaultIconProps) {
   const brandIcon = findBrandIcon(website);
-  const isLarge = size === "inspector";
 
   if (brandIcon) {
     return (
@@ -35,7 +46,7 @@ function VaultIcon({ title, website, size = "list" }: VaultIconProps) {
         aria-hidden="true"
         viewBox="0 0 24 24"
         fill="currentColor"
-        className={`shrink-0 p-1 ${isLarge ? "size-10" : "size-8"}`}
+        className={`shrink-0 ${BRAND_SIZES[size]}`}
       >
         <path d={brandIcon.path} />
       </svg>
@@ -45,7 +56,7 @@ function VaultIcon({ title, website, size = "list" }: VaultIconProps) {
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center bg-surface-subtle font-medium text-ink-secondary ${isLarge ? "size-10 rounded-tile text-ui" : "size-8 rounded-sharp text-label"}`}
+      className={`flex shrink-0 items-center justify-center bg-surface-subtle font-medium text-ink-secondary ${INITIALS_SIZES[size]}`}
     >
       {getInitials(title)}
     </div>

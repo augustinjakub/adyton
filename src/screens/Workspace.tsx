@@ -6,6 +6,7 @@ import ItemInspector from "../components/inspector/ItemInspector";
 import SettingsDialog from "../components/SettingsDialog";
 import SyncConflictDialog from "../components/SyncConflictDialog";
 import SyncButton from "../components/SyncButton";
+import CommandPalette from "../components/CommandPalette";
 import type {
   ActiveView,
   VaultSelection,
@@ -15,6 +16,8 @@ import useVault from "../hooks/useVault";
 import useSettings from "../hooks/useSettings";
 import useIdleLock from "../hooks/useIdleLock";
 import useSync from "../hooks/useSync";
+import useCommandPaletteShortcut from "../hooks/useCommandPaletteShortcut";
+import { lockVault } from "../services/vaultService";
 import {
   filterItemsForView,
   getSelectedId,
@@ -32,12 +35,14 @@ function Workspace({ onLocked }: WorkspaceProps) {
   });
   const [sortBy, setSortBy] = useState<VaultSortBy>("title");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
 
   const { items, refresh } = useVault();
   const { settings, changeSettings, reloadSettings } = useSettings();
   const sync = useSync(() => setIsSettingsOpen(true), handleVaultDownloaded);
 
   useIdleLock(onLocked);
+  useCommandPaletteShortcut(handleOpenPalette);
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);
@@ -48,6 +53,24 @@ function Workspace({ onLocked }: WorkspaceProps) {
   function handleSelectView(view: ActiveView) {
     setActiveView(view);
     setSelection({ mode: "none" });
+  }
+
+  // One dialog at a time, so one Esc never has to close two
+  function handleOpenPalette() {
+    if (isSettingsOpen || sync.isConflict) return;
+    setIsPaletteOpen(true);
+  }
+
+  // Search finds items from every view, so show them where they're always listed
+  function handleOpenFromPalette(id: string) {
+    setActiveView("all");
+    setSelection({ mode: "view", id });
+  }
+
+  // Rust wipes the key first; only then the lock screen
+  async function handleLock() {
+    await lockVault();
+    onLocked();
   }
 
   function handleSelectedItem(id: string) {
@@ -91,11 +114,26 @@ function Workspace({ onLocked }: WorkspaceProps) {
 
   return (
     <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] animate-fade-in motion-reduce:animate-none">
-      <TitleBar />
+      <TitleBar
+        onOpenPalette={handleOpenPalette}
+        palette={
+          isPaletteOpen ? (
+            <CommandPalette
+              items={items}
+              onOpenItem={handleOpenFromPalette}
+              onNewItem={handleNewItem}
+              onSelectView={handleSelectView}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onLock={handleLock}
+              onClose={() => setIsPaletteOpen(false)}
+            />
+          ) : null
+        }
+      />
       <NavRail
         activeView={activeView}
         onSelectView={handleSelectView}
-        onLock={onLocked}
+        onLock={handleLock}
         hasAuditIssues={hasAuditIssues}
         onNewItem={handleNewItem}
         onOpenSettings={() => setIsSettingsOpen(true)}

@@ -11,7 +11,6 @@ import {
 import type { ActiveView } from "../types/navigation";
 import { formatShortcut } from "../utils/vaultHelpers";
 import NavRailItem from "./NavRailItem";
-import { lockVault } from "../services/vaultService";
 
 type NavRailProps = {
   activeView: ActiveView;
@@ -43,11 +42,6 @@ function NavRail({
   syncButton,
   hasAuditIssues,
 }: NavRailProps) {
-  async function handleLock() {
-    await lockVault();
-    onLock();
-  }
-
   return (
     <nav
       data-tauri-drag-region
@@ -83,7 +77,7 @@ function NavRail({
           variant="utility"
           icon={<LockIcon size={22} weight="light" />}
           label={`Lock Vault (${formatShortcut("L")})`}
-          onClick={handleLock}
+          onClick={onLock}
         />
         <NavRailItem
           variant="utility"
