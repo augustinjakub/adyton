@@ -11,11 +11,13 @@ import {
 import type { ActiveView } from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
 import VaultIcon from "../components/VaultIcon";
+import { formatShortcut } from "./vaultHelpers";
 
 // Items and actions become the same kind of row, so the palette has one list
 export type PaletteRow = {
   label: string;
   detail?: string;
+  shortcut?: string;
   icon: ReactNode;
   run: () => void;
 };
@@ -72,29 +74,48 @@ export function getActionRows(
   { onNewItem, onSelectView, onOpenSettings, onLock }: ActionHandlers,
 ): PaletteRow[] {
   const actions = [
-    { label: "New item", icon: <PlusIcon size={15} />, run: onNewItem },
+    {
+      label: "New item",
+      shortcut: formatShortcut("N"),
+      icon: <PlusIcon size={15} />,
+      run: onNewItem,
+    },
     {
       label: "All Items",
+      shortcut: formatShortcut("1"),
       icon: <CardsThreeIcon size={15} />,
       run: () => onSelectView("all"),
     },
     {
       label: "Favorites",
+      shortcut: formatShortcut("2"),
       icon: <StarIcon size={15} />,
       run: () => onSelectView("favorites"),
     },
     {
       label: "Security Audit",
+      shortcut: formatShortcut("3"),
       icon: <ShieldCheckIcon size={15} />,
       run: () => onSelectView("audit"),
     },
     {
       label: "Trash",
+      shortcut: formatShortcut("4"),
       icon: <TrashIcon size={15} />,
       run: () => onSelectView("trash"),
     },
-    { label: "Settings", icon: <GearSixIcon size={15} />, run: onOpenSettings },
-    { label: "Lock vault", icon: <LockIcon size={15} />, run: onLock },
+    {
+      label: "Settings",
+      shortcut: formatShortcut(","),
+      icon: <GearSixIcon size={15} />,
+      run: onOpenSettings,
+    },
+    {
+      label: "Lock vault",
+      shortcut: formatShortcut("L"),
+      icon: <LockIcon size={15} />,
+      run: onLock,
+    },
   ];
   return actions.filter((action) => action.label.toLowerCase().includes(query));
 }

@@ -55,6 +55,9 @@ function PaletteResults({
                 {row.detail}
               </span>
             )}
+            {row.shortcut && (
+              <kbd className="kbd ml-auto">{row.shortcut}</kbd>
+            )}
           </div>
         );
       })}

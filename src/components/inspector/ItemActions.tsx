@@ -1,6 +1,7 @@
 import { StarIcon, TrashIcon } from "@phosphor-icons/react";
 import { moveToTrash, toggleFavorite } from "../../services/vaultService";
 import type { VaultItemDetail } from "../../types/vault";
+import { formatShortcut } from "../../utils/vaultHelpers";
 
 type ItemActionsProps = {
   detail: VaultItemDetail;
@@ -28,7 +29,12 @@ function ItemActions({
 
   return (
     <>
-      <button type="button" onClick={onEdit} className="btn btn-secondary">
+      <button
+        type="button"
+        onClick={onEdit}
+        title={`Edit (${formatShortcut("E")})`}
+        className="btn btn-secondary"
+      >
         Edit
       </button>
       <button

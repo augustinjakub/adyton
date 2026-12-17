@@ -6,14 +6,10 @@ import type {
 } from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
 
-export const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPod|iPhone|iPad/.test(navigator.userAgent);
+export const isMac = navigator.userAgent.includes("Mac");
 
-export function formatShortcut(key: string, shift = false) {
-  return isMac
-    ? `⌘${shift ? "⇧" : ""}${key}`
-    : `Ctrl+${shift ? "Shift+" : ""}${key}`;
+export function formatShortcut(key: string) {
+  return isMac ? `⌘${key}` : `Ctrl+${key}`;
 }
 
 export function filterItemsForView(

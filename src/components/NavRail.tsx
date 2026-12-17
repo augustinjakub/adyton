@@ -25,12 +25,18 @@ type NavRailProps = {
 const NAV_TABS: {
   id: ActiveView;
   label: string;
+  shortcut: string;
   Icon: typeof CardsThreeIcon;
 }[] = [
-  { id: "all", label: "All Items", Icon: CardsThreeIcon },
-  { id: "favorites", label: "Favorites", Icon: StarIcon },
-  { id: "audit", label: "Security Audit", Icon: ShieldCheckIcon },
-  { id: "trash", label: "Trash", Icon: TrashIcon },
+  { id: "all", label: "All Items", shortcut: "1", Icon: CardsThreeIcon },
+  { id: "favorites", label: "Favorites", shortcut: "2", Icon: StarIcon },
+  {
+    id: "audit",
+    label: "Security Audit",
+    shortcut: "3",
+    Icon: ShieldCheckIcon,
+  },
+  { id: "trash", label: "Trash", shortcut: "4", Icon: TrashIcon },
 ];
 
 function NavRail({
@@ -55,7 +61,7 @@ function NavRail({
           onClick={onNewItem}
         />
         <div className="mt-1 h-px w-4 bg-border-hairline" />
-        {NAV_TABS.map(({ id, label, Icon }) => {
+        {NAV_TABS.map(({ id, label, shortcut, Icon }) => {
           const isSelected = activeView === id;
           return (
             <NavRailItem
@@ -64,7 +70,7 @@ function NavRail({
                 <Icon size={22} weight={isSelected ? "duotone" : "light"} />
               }
               isSelected={isSelected}
-              label={label}
+              label={`${label} (${formatShortcut(shortcut)})`}
               onClick={() => onSelectView(id)}
               hasAlert={id === "audit" && hasAuditIssues}
             />

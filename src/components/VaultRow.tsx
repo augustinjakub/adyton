@@ -13,6 +13,7 @@ function VaultRow({ item, isSelected, hasWarning, onSelect }: VaultRowProps) {
     <button
       type="button"
       onClick={onSelect}
+      data-row-id={item.id}
       aria-current={isSelected ? "true" : undefined}
       className={`flex w-full items-center gap-3 rounded-sharp px-1 my-2 py-1.5 text-left ${
         isSelected ? "bg-surface-subtle" : "hover:bg-surface-selected"

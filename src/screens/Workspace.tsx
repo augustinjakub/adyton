@@ -16,7 +16,7 @@ import useVault from "../hooks/useVault";
 import useSettings from "../hooks/useSettings";
 import useIdleLock from "../hooks/useIdleLock";
 import useSync from "../hooks/useSync";
-import useCommandPaletteShortcut from "../hooks/useCommandPaletteShortcut";
+import useWorkspaceShortcuts from "../hooks/useWorkspaceShortcuts";
 import { lockVault } from "../services/vaultService";
 import {
   filterItemsForView,
@@ -42,7 +42,16 @@ function Workspace({ onLocked }: WorkspaceProps) {
   const sync = useSync(() => setIsSettingsOpen(true), handleVaultDownloaded);
 
   useIdleLock(onLocked);
-  useCommandPaletteShortcut(handleOpenPalette);
+  useWorkspaceShortcuts({
+    onOpenPalette: () => setIsPaletteOpen(true),
+    onNewItem: handleNewItem,
+    onOpenSettings: () => setIsSettingsOpen(true),
+    onLock: handleLock,
+    onEscape: handleCancel,
+    onEdit: handleEditShortcut,
+    onMove: handleMove,
+    onSelectView: handleSelectView,
+  });
   const hasAuditIssues = filterItemsForView(items, "audit").length > 0;
 
   const viewItems = filterItemsForView(items, activeView);
@@ -53,12 +62,6 @@ function Workspace({ onLocked }: WorkspaceProps) {
   function handleSelectView(view: ActiveView) {
     setActiveView(view);
     setSelection({ mode: "none" });
-  }
-
-  // One dialog at a time, so one Esc never has to close two
-  function handleOpenPalette() {
-    if (isSettingsOpen || sync.isConflict) return;
-    setIsPaletteOpen(true);
   }
 
   // Search finds items from every view, so show them where they're always listed
@@ -84,6 +87,26 @@ function Workspace({ onLocked }: WorkspaceProps) {
 
   function handleEdit(id: string, withNewPassword: boolean) {
     setSelection({ mode: "edit", id, withNewPassword });
+  }
+
+  // Trash items are read-only until restored
+  function handleEditShortcut() {
+    if (selection.mode === "view" && activeView !== "trash") {
+      handleEdit(selection.id, false);
+    }
+  }
+
+  // Never while editing (the changes would be lost); in Audit an item can be listed twice
+  function handleMove(step: number) {
+    if (selection.mode === "edit" || selection.mode === "new") return;
+    if (activeView === "audit") return;
+    const index = visibleItems.findIndex((item) => item.id === selectedId);
+    const next = visibleItems[index + step];
+    if (!next) return;
+    setSelection({ mode: "view", id: next.id });
+    // The row already exists, so it can be scrolled to before the re-render
+    const row = document.querySelector(`[data-row-id="${next.id}"]`);
+    if (row) row.scrollIntoView({ block: "nearest" });
   }
 
   function handleItemRemoved() {
@@ -115,7 +138,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
   return (
     <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] animate-fade-in motion-reduce:animate-none">
       <TitleBar
-        onOpenPalette={handleOpenPalette}
+        onOpenPalette={() => setIsPaletteOpen(true)}
         palette={
           isPaletteOpen ? (
             <CommandPalette
