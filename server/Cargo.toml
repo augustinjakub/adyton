@@ -1,0 +1,13 @@
+[package]
+name = "adyton-server"
+version = "0.1.0"
+description = "Adyton sync server: stores one encrypted vault per sync token, never a key"
+authors = ["Jakub Augustin"]
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+sha2 = "0.10"
