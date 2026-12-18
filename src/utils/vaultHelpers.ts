@@ -57,6 +57,6 @@ export async function openSafeWebsite(rawUrl: string): Promise<void> {
       window.open(url.toString(), "_blank", "noopener,noreferrer"),
     );
   } catch {
-    //* ignore bad form urls
+    //* Not a web address: do nothing
   }
 }

@@ -7,6 +7,7 @@ import {
   StarIcon,
   TrashIcon,
   LockIcon,
+  type Icon,
 } from "@phosphor-icons/react";
 import type { ActiveView } from "../types/navigation";
 import { formatShortcut } from "../utils/vaultHelpers";
@@ -26,17 +27,17 @@ const NAV_TABS: {
   id: ActiveView;
   label: string;
   shortcut: string;
-  Icon: typeof CardsThreeIcon;
+  icon: Icon;
 }[] = [
-  { id: "all", label: "All items", shortcut: "1", Icon: CardsThreeIcon },
-  { id: "favorites", label: "Favorites", shortcut: "2", Icon: StarIcon },
+  { id: "all", label: "All items", shortcut: "1", icon: CardsThreeIcon },
+  { id: "favorites", label: "Favorites", shortcut: "2", icon: StarIcon },
   {
     id: "audit",
     label: "Security audit",
     shortcut: "3",
-    Icon: ShieldCheckIcon,
+    icon: ShieldCheckIcon,
   },
-  { id: "trash", label: "Trash", shortcut: "4", Icon: TrashIcon },
+  { id: "trash", label: "Trash", shortcut: "4", icon: TrashIcon },
 ];
 
 function NavRail({
@@ -61,14 +62,12 @@ function NavRail({
           onClick={onNewItem}
         />
         <div className="mt-1 h-px w-4 bg-border-hairline" />
-        {NAV_TABS.map(({ id, label, shortcut, Icon }) => {
+        {NAV_TABS.map(({ id, label, shortcut, icon: TabIcon }) => {
           const isSelected = activeView === id;
           return (
             <NavRailItem
               key={id}
-              icon={
-                <Icon size={22} weight="light" />
-              }
+              icon={<TabIcon size={22} weight="light" />}
               isSelected={isSelected}
               label={`${label} (${formatShortcut(shortcut)})`}
               onClick={() => onSelectView(id)}

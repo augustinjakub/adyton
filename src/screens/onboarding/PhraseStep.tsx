@@ -5,7 +5,7 @@ type PhraseStepProps = {
 
 function PhraseStep({ words, onContinue }: PhraseStepProps) {
   return (
-    <div className="w-full max-w-100 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-100 animate-fade-in">
       <p className="mb-1 text-micro text-ink-muted">Step 2 of 3</p>
       <h1 className="text-title font-semibold">Save your recovery phrase</h1>
       <p className="mt-1 text-label text-ink-secondary">

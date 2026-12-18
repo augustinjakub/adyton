@@ -27,11 +27,11 @@ function ItemInspector({
   onSaved,
 }: ItemInspectorProps) {
   const [detail, setDetail] = useState<VaultItemDetail | null>(null);
-  //* Goes up only every change so the effect reloads the detail again
+  //* Goes up after every change, so the effect loads the detail again
   const [reloadCount, setReloadCount] = useState(0);
   const selectedId = getSelectedId(selection);
 
-  //* Decrypt on demand load the detail only after a click, again on every new click
+  //* Decrypt on demand: the detail loads only after a click, again for every new click
   useEffect(() => {
     if (selectedId === null) {
       // The logo page forgets the last item, so the next click never shows it

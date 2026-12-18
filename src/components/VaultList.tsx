@@ -37,17 +37,21 @@ function VaultList({
 }: VaultListProps) {
   const showWarnings = activeView === "all" || activeView === "favorites";
 
-  //* Only used in the Audit view an item can be in both lists
+  //* Only for the Audit view; an item can be in both lists
   const reusedItems = items.filter((item) => item.isReused);
   const weakItems = items.filter((item) => item.isWeak);
 
   function handleToggleSort() {
-    if (sortBy === "title") onSortChange("updated");
-    else onSortChange("title");
+    if (sortBy === "title") {
+      onSortChange("updated");
+    } else {
+      onSortChange("title");
+    }
   }
+
   return (
     <div className="min-w-0 overflow-hidden rounded-tl-tile bg-surface-base flex flex-col">
-      <header className="flex h-12 shrink-0 items-center justify-between px-4 ">
+      <header className="flex h-12 shrink-0 items-center justify-between px-4">
         <div className="flex items-baseline gap-1.5">
           <h2 className="text-label font-medium">{VIEW_TITLES[activeView]}</h2>
           <span className="text-label text-ink-muted tabular-nums">
@@ -75,7 +79,7 @@ function VaultList({
           </div>
         )}
         {activeView === "audit" ? (
-          <div>
+          <>
             <AuditSection
               title="Reused passwords"
               items={reusedItems}
@@ -88,7 +92,7 @@ function VaultList({
               selectedId={selectedId}
               onSelect={onSelect}
             />
-          </div>
+          </>
         ) : (
           items.map((item) => (
             <VaultRow

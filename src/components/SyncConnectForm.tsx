@@ -11,9 +11,11 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const canSubmit = serverUrl !== "" && !isConnecting;
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (serverUrl === "" || isConnecting) return;
+    if (!canSubmit) return;
 
     setError(null);
     setIsConnecting(true);
@@ -48,7 +50,7 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
         />
         <button
           type="submit"
-          disabled={serverUrl === "" || isConnecting}
+          disabled={!canSubmit}
           className="btn btn-secondary shrink-0"
         >
           {isConnecting ? "Connecting…" : "Connect"}

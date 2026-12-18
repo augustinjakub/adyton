@@ -1,4 +1,4 @@
-import { StarIcon } from "@phosphor-icons/react";
+import FavoriteButton from "./FavoriteButton";
 
 type FormActionsProps = {
   isNew: boolean;
@@ -25,16 +25,7 @@ function FormActions({
       <button type="submit" disabled={!canSave} className="btn btn-primary">
         {isNew ? "Add item" : "Save"}
       </button>
-      <button
-        type="button"
-        onClick={onToggleFavorite}
-        title="Favorite"
-        aria-label="Favorite"
-        aria-pressed={isFavorite}
-        className={`icon-btn size-8 ${isFavorite ? "text-signal-warning-fill" : ""}`}
-      >
-        <StarIcon size={18} weight={isFavorite ? "fill" : "regular"} />
-      </button>
+      <FavoriteButton isFavorite={isFavorite} onToggle={onToggleFavorite} />
     </>
   );
 }

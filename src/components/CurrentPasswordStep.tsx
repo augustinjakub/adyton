@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { startPasswordChange } from "../services/vaultService";
+import StepButtons from "./StepButtons";
 
 type CurrentPasswordStepProps = {
   onBack: () => void;
@@ -12,9 +13,11 @@ function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const canSubmit = password !== "" && !isChecking;
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (password === "" || isChecking) return;
+    if (!canSubmit) return;
 
     setIsChecking(true);
     try {
@@ -55,22 +58,12 @@ function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
       <p role="alert" className="h-3.5 text-micro text-signal-danger">
         {error}
       </p>
-      <div className="mt-2 flex justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="btn px-0 text-ink-secondary hover:text-ink-primary"
-        >
-          Back
-        </button>
-        <button
-          type="submit"
-          disabled={password === "" || isChecking}
-          className="btn btn-primary"
-        >
-          Continue
-        </button>
-      </div>
+      <StepButtons
+        submitLabel="Continue"
+        canSubmit={canSubmit}
+        onBack={onBack}
+        className="mt-2"
+      />
     </form>
   );
 }

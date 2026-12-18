@@ -1,7 +1,8 @@
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import type { AppSettings, SyncSettings } from "../types/vault";
-import SegmentedControl from "./SegmentedControl";
+import DialogScrim from "./DialogScrim";
+import SettingChoice from "./SettingChoice";
 import MasterPasswordSection from "./MasterPasswordSection";
 import SyncSection from "./SyncSection";
 import { getSavedTheme, saveTheme, type Theme } from "../utils/theme";
@@ -50,21 +51,8 @@ function SettingsDialog({
     setTheme(newTheme);
   }
 
-  function handleScrimClick(event: MouseEvent) {
-    if (event.target === event.currentTarget) onClose();
-  }
-
-  // Esc from any focused control inside bubbles up to here
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") onClose();
-  }
-
   return (
-    <div
-      onClick={handleScrimClick}
-      onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
-    >
+    <DialogScrim onClose={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -90,24 +78,18 @@ function SettingsDialog({
         {/* Scrolls in a short window (min 500px), the header stays */}
         <div className="divide-y divide-border-inner overflow-y-auto px-5">
           <section className="py-3">
-            <h3 className="font-medium">Appearance</h3>
-            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
-              System follows your computer's light or dark mode.
-            </p>
-            <SegmentedControl
-              label="Appearance"
+            <SettingChoice
+              title="Appearance"
+              description="System follows your computer's light or dark mode."
               options={THEME_OPTIONS}
               value={theme}
               onChange={handleThemeChange}
             />
           </section>
           <section className="py-3">
-            <h3 className="font-medium">Auto-lock</h3>
-            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
-              Lock the vault after this long without activity.
-            </p>
-            <SegmentedControl
-              label="Auto-lock"
+            <SettingChoice
+              title="Auto-lock"
+              description="Lock the vault after this long without activity."
               options={AUTO_LOCK_OPTIONS}
               value={String(settings.autoLockMinutes)}
               onChange={(value) =>
@@ -116,12 +98,9 @@ function SettingsDialog({
             />
           </section>
           <section className="py-3">
-            <h3 className="font-medium">Clear clipboard</h3>
-            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
-              Copied passwords and usernames are removed after this time.
-            </p>
-            <SegmentedControl
-              label="Clear clipboard"
+            <SettingChoice
+              title="Clear clipboard"
+              description="Copied passwords and usernames are removed after this time."
               options={CLIPBOARD_OPTIONS}
               value={String(settings.clipboardClearSeconds)}
               onChange={(value) =>
@@ -140,7 +119,7 @@ function SettingsDialog({
           </section>
         </div>
       </div>
-    </div>
+    </DialogScrim>
   );
 }
 

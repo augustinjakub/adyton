@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { CheckIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import StrengthMeter from "./StrengthMeter";
+import StepButtons from "./StepButtons";
 import { evaluatePasswordStrength } from "../utils/passwordStrength";
 
 const MIN_LENGTH = 12;
@@ -46,7 +47,7 @@ function NewPasswordForm({
   }
 
   // The row under the confirm field shows one message at a time
-  let message = null;
+  let message: string | null = null;
   if (error !== null) {
     message = error;
   } else if (confirm !== "" && password !== confirm) {
@@ -116,18 +117,12 @@ function NewPasswordForm({
         </div>
       </div>
 
-      <div className="mt-2 flex justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="btn px-0 text-ink-secondary hover:text-ink-primary"
-        >
-          Back
-        </button>
-        <button type="submit" disabled={!canSubmit} className="btn btn-primary">
-          {submitLabel}
-        </button>
-      </div>
+      <StepButtons
+        submitLabel={submitLabel}
+        canSubmit={canSubmit}
+        onBack={onBack}
+        className="mt-2"
+      />
     </form>
   );
 }

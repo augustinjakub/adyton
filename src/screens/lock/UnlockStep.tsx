@@ -21,9 +21,11 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const canSubmit = password !== "" && !isUnlocking;
+
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (password === "" || isUnlocking) return;
+    if (!canSubmit) return;
 
     setError(null);
     setIsUnlocking(true);
@@ -44,19 +46,15 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
   }
 
   return (
-    <div className="flex w-full max-w-80 flex-col  items-center animate-fade-in motion-reduce:animate-none">
+    <div className="flex w-full max-w-80 flex-col items-center animate-fade-in">
       <AdytonMark size={40} className="mb-2" />
       <h1 className="text-title font-semibold">Adyton</h1>
 
       <p
         role="alert"
-        className={
-          error === null
-            ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-danger"
-        }
+        className={`mt-1 text-label ${error === null ? "text-ink-secondary" : "text-signal-danger"}`}
       >
-        {error === null ? "Your vault is locked" : error}
+        {error ?? "Your vault is locked"}
       </p>
 
       <form onSubmit={handleSubmit} className="relative mt-3 w-full">
@@ -72,11 +70,7 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
           spellCheck={false}
           placeholder="Master password"
           aria-label="Master password"
-          className={
-            error === null
-              ? "field py-2 pr-17 font-mono placeholder:font-sans"
-              : "field py-2 pr-17 font-mono placeholder:font-sans border-signal-danger caret-signal-danger"
-          }
+          className={`field py-2 pr-17 font-mono placeholder:font-sans ${error === null ? "" : "border-signal-danger caret-signal-danger"}`}
         />
 
         <button
@@ -91,14 +85,14 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
         {/* Like the macOS login: the arrow submits, Enter does the same */}
         <button
           type="submit"
-          disabled={password === "" || isUnlocking}
+          disabled={!canSubmit}
           aria-label={isUnlocking ? "Unlocking" : "Unlock"}
           className="icon-btn absolute top-1/2 right-1.5 size-7 -translate-y-1/2 disabled:pointer-events-none disabled:text-ink-muted"
         >
           {isUnlocking ? (
             <CircleNotchIcon
               size={15}
-              className="animate-spin motion-reduce:animate-none"
+              className="animate-spin"
             />
           ) : (
             <ArrowRightIcon size={15} />

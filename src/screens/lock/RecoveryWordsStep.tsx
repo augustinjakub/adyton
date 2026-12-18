@@ -1,6 +1,7 @@
 import { useState, type ClipboardEvent, type SubmitEvent } from "react";
 import { clearClipboard, startRecovery } from "../../services/vaultService";
 import { isBip39Word, splitRecoveryWords } from "../../utils/bip39";
+import StepButtons from "../../components/StepButtons";
 
 type RecoveryWordsStepProps = {
   onBack: () => void;
@@ -16,6 +17,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
   const [error, setError] = useState<string | null>(null);
 
   const allValid = words.every((word) => isBip39Word(word));
+  const canSubmit = allValid && !isChecking;
 
   function handleWordChange(index: number, value: string) {
     const newWords = [...words];
@@ -28,7 +30,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
     const pasted = event.clipboardData.getData("text");
     const pastedWords = splitRecoveryWords(pasted);
 
-    //* if there is pasted only one word let tauri handle it normally
+    //* One word: the input pastes it the normal way
     if (pastedWords.length < 2) return;
 
     event.preventDefault();
@@ -46,7 +48,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (!allValid || isChecking) return;
+    if (!canSubmit) return;
 
     setIsChecking(true);
     try {
@@ -63,19 +65,13 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
     }
   }
   return (
-    <div className="w-full max-w-100 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-100 animate-fade-in">
       <h1 className="text-title font-semibold">Enter your recovery phrase</h1>
       <p
         role="alert"
-        className={
-          error === null
-            ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-danger"
-        }
+        className={`mt-1 text-label ${error === null ? "text-ink-secondary" : "text-signal-danger"}`}
       >
-        {error === null
-          ? "Type the 24 words in the order you wrote them down"
-          : error}
+        {error ?? "Type the 24 words in the order you wrote them down"}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6">
@@ -101,22 +97,12 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
           ))}
         </ol>
 
-        <div className="mt-8 flex justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="btn px-0 text-ink-secondary hover:text-ink-primary"
-          >
-            Back
-          </button>
-          <button
-            type="submit"
-            disabled={!allValid || isChecking}
-            className="btn btn-primary"
-          >
-            {isChecking ? "Checking…" : "Continue"}
-          </button>
-        </div>
+        <StepButtons
+          submitLabel={isChecking ? "Checking…" : "Continue"}
+          canSubmit={canSubmit}
+          onBack={onBack}
+          className="mt-8"
+        />
       </form>
     </div>
   );

@@ -29,7 +29,7 @@ export async function getVaultItemDetail(
 }
 
 // Rust: commands::items::reveal_item_password. The only way a stored password
-// reaches the frontend: the user pressed the eye (later also Edit).
+// reaches the frontend: the user pressed the eye or Edit.
 export async function revealItemPassword(id: string): Promise<string> {
   return invoke<string>("reveal_item_password", { id });
 }

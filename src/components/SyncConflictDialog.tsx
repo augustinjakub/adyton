@@ -1,6 +1,6 @@
-import type { KeyboardEvent, MouseEvent } from "react";
 import { CloudIcon, LaptopIcon } from "@phosphor-icons/react";
 import type { SyncKeep } from "../types/vault";
+import DialogScrim from "./DialogScrim";
 
 type SyncConflictDialogProps = {
   onKeep: (keep: SyncKeep) => void;
@@ -9,20 +9,8 @@ type SyncConflictDialogProps = {
 
 // Both devices changed since the last sync: the user picks one copy
 function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
-  function handleScrimClick(event: MouseEvent) {
-    if (event.target === event.currentTarget) onCancel();
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") onCancel();
-  }
-
   return (
-    <div
-      onClick={handleScrimClick}
-      onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
-    >
+    <DialogScrim onClose={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
@@ -43,7 +31,11 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
             onClick={() => onKeep("thisDevice")}
             className="flex w-full cursor-pointer items-center gap-3 rounded-sharp px-2 py-2 text-left hover:bg-surface-selected"
           >
-            <LaptopIcon size={20} weight="light" className="shrink-0 text-ink-secondary" />
+            <LaptopIcon
+              size={20}
+              weight="light"
+              className="shrink-0 text-ink-secondary"
+            />
             <span>
               <span className="block font-medium">This device</span>
               <span className="block text-label text-ink-secondary">
@@ -56,7 +48,11 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
             onClick={() => onKeep("server")}
             className="flex w-full cursor-pointer items-center gap-3 rounded-sharp px-2 py-2 text-left hover:bg-surface-selected"
           >
-            <CloudIcon size={20} weight="light" className="shrink-0 text-ink-secondary" />
+            <CloudIcon
+              size={20}
+              weight="light"
+              className="shrink-0 text-ink-secondary"
+            />
             <span>
               <span className="block font-medium">The server's copy</span>
               <span className="block text-label text-ink-secondary">
@@ -78,7 +74,7 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
           </button>
         </div>
       </div>
-    </div>
+    </DialogScrim>
   );
 }
 

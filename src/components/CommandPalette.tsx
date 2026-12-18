@@ -1,9 +1,12 @@
-import { useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { ActiveView } from "../types/navigation";
 import type { VaultItemSummary } from "../types/vault";
-import { getActionRows, getItemRows } from "../utils/paletteRows";
-import type { PaletteRow } from "../utils/paletteRows";
+import {
+  getActionRows,
+  getItemRows,
+  type PaletteRow,
+} from "../utils/paletteRows";
+import useEscapeKey from "../hooks/useEscapeKey";
 import PaletteSearchField from "./PaletteSearchField";
 import PaletteResults, { paletteRowId } from "./PaletteResults";
 
@@ -29,6 +32,8 @@ function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+
+  useEscapeKey(onClose);
 
   const cleanQuery = query.trim().toLowerCase();
   const rows = [
@@ -60,12 +65,8 @@ function CommandPalette({
     if (row) row.scrollIntoView({ block: "nearest" });
   }
 
-  // Keys pressed in the search field bubble up to here
+  // Keys pressed in the search field bubble up to here (Esc: useEscapeKey)
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      onClose();
-      return;
-    }
     if (rows.length === 0) return;
 
     // preventDefault: the arrows would move the caret, Enter does nothing else

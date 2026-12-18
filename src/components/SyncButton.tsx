@@ -34,7 +34,7 @@ function SyncButton({
             onAnimationIteration={onTurnFinished}
             className={
               isSpinning
-                ? "block animate-spin motion-reduce:animate-none"
+                ? "block animate-spin"
                 : "block"
             }
           >

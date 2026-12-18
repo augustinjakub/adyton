@@ -32,7 +32,7 @@ function VaultRow({ item, isSelected, hasWarning, onSelect }: VaultRowProps) {
         <span
           title="Weak or reused password"
           className="size-1.5 shrink-0 rounded-full bg-signal-danger-fill"
-        ></span>
+        />
       )}
     </button>
   );

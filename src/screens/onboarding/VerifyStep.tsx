@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { randomInt } from "../../utils/randomInt";
 import { finishVaultSetup } from "../../services/vaultService";
 import { isBip39Word } from "../../utils/bip39";
+import StepButtons from "../../components/StepButtons";
 
 function pickPositions(): number[] {
   const positions: number[] = [];
@@ -25,6 +26,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
   const [error, setError] = useState<string | null>(null);
 
   const allValid = answers.every((answer) => isBip39Word(answer));
+  const canSubmit = allValid && !isChecking;
 
   function handleChange(index: number, value: string) {
     const newAnswers = [...answers];
@@ -35,7 +37,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (!allValid || isChecking) return;
+    if (!canSubmit) return;
 
     const checks = positions.map((position, i) => ({
       position,
@@ -59,18 +61,14 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
   }
 
   return (
-    <div className="w-full max-w-100 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-100 animate-fade-in">
       <p className="mb-1 text-micro text-ink-muted">Step 3 of 3</p>
       <h1 className="text-title font-semibold">Check your recovery phrase</h1>
       <p
         role="alert"
-        className={
-          error === null
-            ? "mt-1 text-label text-ink-secondary"
-            : "mt-1 text-label text-signal-danger"
-        }
+        className={`mt-1 text-label ${error === null ? "text-ink-secondary" : "text-signal-danger"}`}
       >
-        {error === null ? "Fill in the 3 missing words" : error}
+        {error ?? "Fill in the 3 missing words"}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6">
@@ -113,22 +111,12 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
           })}
         </ol>
 
-        <div className="mt-8 flex justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="btn px-0 text-ink-secondary hover:text-ink-primary"
-          >
-            Back
-          </button>
-          <button
-            type="submit"
-            disabled={!allValid || isChecking}
-            className="btn btn-primary"
-          >
-            {isChecking ? "Creating…" : "Finish"}
-          </button>
-        </div>
+        <StepButtons
+          submitLabel={isChecking ? "Creating…" : "Finish"}
+          canSubmit={canSubmit}
+          onBack={onBack}
+          className="mt-8"
+        />
       </form>
     </div>
   );

@@ -18,8 +18,8 @@ const INITIALS_SIZES = {
   inspector: "size-10 rounded-tile text-ui",
 };
 
-//? there will be only pre downloaded icons that come with the app, Loading icons from the web
-//? during the app runing could leak what website the user has account on
+//? Icons ship with the app: fetching them from the web would tell a server
+//? which sites the user has accounts on
 function findBrandIcon(website: string) {
   try {
     const fullUrl = website.includes("://") ? website : `https://${website}`;
@@ -34,9 +34,11 @@ function findBrandIcon(website: string) {
 
 function getInitials(title: string) {
   const words = title.trim().split(/\s+/);
-  const filterLetters = words.slice(0, 2).map((word) => word[0]);
-  return filterLetters.join("").toUpperCase();
+  // Array.from splits into characters, so an emoji isn't cut in half
+  const firstLetters = words.slice(0, 2).map((word) => Array.from(word)[0]);
+  return firstLetters.join("").toUpperCase();
 }
+
 function VaultIcon({ title, website, size = "list" }: VaultIconProps) {
   const brandIcon = findBrandIcon(website);
 

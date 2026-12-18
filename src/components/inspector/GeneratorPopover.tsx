@@ -1,6 +1,7 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 import { ShuffleIcon } from "@phosphor-icons/react";
 import { generatePassword } from "../../services/vaultService";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import HighlightedPassword from "../HighlightedPassword";
 
 type GeneratorPopoverProps = {
@@ -14,6 +15,8 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
   // Goes up on "generate another", so the effect runs again
   const [regenerateCount, setRegenerateCount] = useState(0);
   const [preview, setPreview] = useState("");
+
+  useEscapeKey(onClose);
 
   useEffect(() => {
     let ignore = false;
@@ -29,11 +32,6 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
     };
   }, [wordCount, regenerateCount]);
 
-  // Esc from the focused button bubbles up to here
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") onClose();
-  }
-
   return (
     <>
       {/* Invisible layer under the popover: a click outside closes it */}
@@ -41,7 +39,6 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
       <div
         role="dialog"
         aria-label="Password generator"
-        onKeyDown={handleKeyDown}
         className="absolute top-full right-0 z-30 mt-2 w-80 glass-panel p-3"
       >
         <div className="flex items-start gap-2">

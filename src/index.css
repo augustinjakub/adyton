@@ -231,3 +231,13 @@
     }
   }
 }
+
+/* Reduce motion (a system setting): no animation anywhere. Outside any @layer,
+   so it beats Tailwind's utilities (animate-spin, animate-fade-in) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none;
+  }
+}

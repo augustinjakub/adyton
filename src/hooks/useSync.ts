@@ -13,7 +13,7 @@ export type SyncMessage = {
 };
 
 // null = not connected
-export type LoadedSyncSettings = SyncSettings | null | "loading" | "failed";
+type LoadedSyncSettings = SyncSettings | null | "loading" | "failed";
 
 const MESSAGE_MS = 2_500;
 

@@ -40,7 +40,7 @@ function getInitialFields(detail: VaultItemDetail | null): FormFields {
       isFavorite: false,
     };
   }
-  //only the fields this form edits
+  // Only the fields this form edits
   return {
     title: detail.title,
     username: detail.username,
@@ -64,6 +64,7 @@ function ItemForm({
   // Edit: Save waits for the real password, or it would save "" over it.
   // A new item has nothing to load
   const [isPasswordLoaded, setIsPasswordLoaded] = useState(detail === null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Edit: fill the password field once, when the form opens
   useEffect(() => {
@@ -90,8 +91,6 @@ function ItemForm({
       ignore = true;
     };
   }, [detail, withNewPassword]);
-
-  const [isSaving, setIsSaving] = useState(false);
 
   const isNew = detail === null;
   const canSave = fields.title.trim() !== "" && isPasswordLoaded && !isSaving;

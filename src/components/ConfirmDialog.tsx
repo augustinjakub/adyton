@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from "react";
+import DialogScrim from "./DialogScrim";
 
 type ConfirmDialogProps = {
   title: string;
@@ -8,7 +8,7 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-// A small are you sure? overlay for actions that can't be undone.
+// A small "are you sure?" for actions that can't be undone
 function ConfirmDialog({
   title,
   message,
@@ -16,22 +16,8 @@ function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  //can click the button but than move out of it so it gets cancelled
-  function handleScrimClick(event: MouseEvent) {
-    if (event.target === event.currentTarget) onCancel();
-  }
-
-  // Esc on the focused button bubbles up to here
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") onCancel();
-  }
-
   return (
-    <div
-      onClick={handleScrimClick}
-      onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim"
-    >
+    <DialogScrim onClose={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
@@ -57,7 +43,8 @@ function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </DialogScrim>
   );
 }
+
 export default ConfirmDialog;

@@ -1,7 +1,8 @@
-import { StarIcon, TrashIcon } from "@phosphor-icons/react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { moveToTrash, toggleFavorite } from "../../services/vaultService";
 import type { VaultItemDetail } from "../../types/vault";
 import { formatShortcut } from "../../utils/vaultHelpers";
+import FavoriteButton from "./FavoriteButton";
 
 type ItemActionsProps = {
   detail: VaultItemDetail;
@@ -46,16 +47,10 @@ function ItemActions({
       >
         <TrashIcon size={18} />
       </button>
-      <button
-        type="button"
-        onClick={handleToggleFavorite}
-        title="Favorite"
-        aria-label="Favorite"
-        aria-pressed={detail.isFavorite}
-        className={`icon-btn size-8 ${detail.isFavorite ? "text-signal-warning-fill" : ""}`}
-      >
-        <StarIcon size={18} weight={detail.isFavorite ? "fill" : "regular"} />
-      </button>
+      <FavoriteButton
+        isFavorite={detail.isFavorite}
+        onToggle={handleToggleFavorite}
+      />
     </>
   );
 }

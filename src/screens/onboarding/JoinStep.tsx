@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { joinSync } from "../../services/vaultService";
+import StepButtons from "../../components/StepButtons";
 
 type JoinStepProps = {
   onBack: () => void;
@@ -40,7 +41,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
   }
 
   return (
-    <div className="w-full max-w-90 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-90 animate-fade-in">
       <h1 className="text-title font-semibold">Add this device</h1>
       <p className="mt-1 text-label text-ink-secondary">
         Find the server address and sync code in Settings on your other device.
@@ -89,22 +90,12 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
           </p>
         </div>
 
-        <div className="mt-2 flex justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="btn px-0 text-ink-secondary hover:text-ink-primary"
-          >
-            Back
-          </button>
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="btn btn-primary"
-          >
-            {isJoining ? "Joining…" : "Join"}
-          </button>
-        </div>
+        <StepButtons
+          submitLabel={isJoining ? "Joining…" : "Join"}
+          canSubmit={canSubmit}
+          onBack={onBack}
+          className="mt-2"
+        />
       </form>
     </div>
   );

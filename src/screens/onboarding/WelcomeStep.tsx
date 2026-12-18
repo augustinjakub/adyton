@@ -37,7 +37,7 @@ type WelcomeStepProps = {
 
 function WelcomeStep({ onCreateVault, onJoinVault }: WelcomeStepProps) {
   return (
-    <div className="w-full max-w-80 animate-fade-in motion-reduce:animate-none">
+    <div className="w-full max-w-80 animate-fade-in">
       <h1 className="text-title font-semibold">Welcome to Adyton</h1>
       <p className="mt-1 text-label text-ink-secondary">
         Your passwords stay encrypted on this device.

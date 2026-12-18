@@ -27,7 +27,7 @@ function AuditSection({
           key={item.id}
           item={item}
           isSelected={item.id === selectedId}
-          hasWarning={true}
+          hasWarning
           onSelect={() => onSelect(item.id)}
         />
       ))}

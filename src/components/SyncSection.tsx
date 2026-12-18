@@ -23,6 +23,12 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
     }
   }
 
+  // Cancel closes the whole question, a failed attempt's error too
+  function handleCancel() {
+    setIsConfirming(false);
+    setError(null);
+  }
+
   if (syncSettings === "failed") {
     return (
       <p role="alert" className="text-label text-signal-danger">
@@ -49,11 +55,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
           <h3 className="font-medium">Sync</h3>
           <p
             aria-live="polite"
-            className={
-              error === null
-                ? "mt-0.5 truncate text-label text-ink-secondary"
-                : "mt-0.5 truncate text-label text-signal-danger"
-            }
+            className={`mt-0.5 truncate text-label ${error === null ? "text-ink-secondary" : "text-signal-danger"}`}
           >
             {description}
           </p>
@@ -63,7 +65,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
             <button
               type="button"
               autoFocus
-              onClick={() => setIsConfirming(false)}
+              onClick={handleCancel}
               className="btn btn-secondary"
             >
               Cancel

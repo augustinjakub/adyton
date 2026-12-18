@@ -1,4 +1,4 @@
-// The data that crosses vaultService (later the Tauri IPC). Each type here
+// The data that crosses vaultService (the Tauri IPC). Each type here
 // becomes a Rust struct; nothing in this file may hold a stored secret except
 // VaultItemInput, which the user just typed
 
