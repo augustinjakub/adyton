@@ -1,20 +1,17 @@
-// The HTTP calls to the sync server. Only Rust talks to the server: the webview
-// has no network permission and never sees a bundle or a request.
+// HTTP calls to the sync server. Only Rust talks to it, the webview has no network access
 use std::net::Ipv4Addr;
 use std::time::Duration;
 
 use ureq::Agent;
 
-// A sync must not wait forever on a server that doesn't answer
 const TIMEOUT: Duration = Duration::from_secs(20);
 
 const URL_RULE: &str =
     "Use an https:// address (plain http:// only on this computer or your home network)";
 
-// https everywhere; plain http only to this computer or a private network,
-// because the sync code travels in every request
+// Plain http only to this computer or a home network, the sync code is in every request
 pub fn check_server_url(url: &str) -> Result<(), String> {
-    // "http://192.168.1.5@evil.com" would go to evil.com: no user info allowed
+    // "http://192.168.1.5@evil.com" would go to evil.com, so no @ allowed
     if url.contains('@') {
         return Err(URL_RULE.to_string());
     }
@@ -25,7 +22,6 @@ pub fn check_server_url(url: &str) -> Result<(), String> {
         Some(rest) => rest,
         None => return Err(URL_RULE.to_string()),
     };
-    // The host ends at the port (:) or the path (/)
     let host = match rest.find([':', '/']) {
         Some(end) => &rest[..end],
         None => rest,
@@ -37,7 +33,7 @@ pub fn check_server_url(url: &str) -> Result<(), String> {
         Ok(address) => address,
         Err(_) => return Err(URL_RULE.to_string()),
     };
-    // 127.x = this computer; 10.x, 172.16–31.x, 192.168.x = a home network (UTM: 192.168.64.x)
+    // 127.x is this computer, 10.x, 172.16 to 31.x and 192.168.x are home networks
     if address.is_loopback() || address.is_private() {
         Ok(())
     } else {
@@ -45,7 +41,7 @@ pub fn check_server_url(url: &str) -> Result<(), String> {
     }
 }
 
-// `GET /vault`: the stored bundle, or None if nothing was uploaded yet
+// None if nothing was uploaded yet
 pub fn download(server_url: &str, sync_code: &str) -> Result<Option<Vec<u8>>, String> {
     let result = agent()
         .get(vault_url(server_url))
@@ -56,14 +52,14 @@ pub fn download(server_url: &str, sync_code: &str) -> Result<Option<Vec<u8>>, St
         Err(ureq::Error::StatusCode(404)) => return Ok(None),
         Err(error) => return Err(describe(error)),
     };
-    // read_to_vec stops at 10 MB (the server's upload limit), so a bad server can't fill the RAM
+    // Stops at 10 MB, so a bad server can't fill the RAM
     match response.body_mut().read_to_vec() {
         Ok(bundle) => Ok(Some(bundle)),
         Err(error) => Err(describe(error)),
     }
 }
 
-// `PUT /vault/{version}`. Ok(false) = conflict: the server already has this version or newer.
+// Ok(false) = conflict, the server already has this version or newer
 pub fn upload(
     server_url: &str,
     sync_code: &str,
@@ -82,7 +78,7 @@ pub fn upload(
     }
 }
 
-// ureq's defaults kept: on a redirect it never forwards the Authorization header
+// ureq never sends the token along on a redirect
 fn agent() -> Agent {
     let config = Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
@@ -98,7 +94,7 @@ fn bearer(sync_code: &str) -> String {
     format!("Bearer {sync_code}")
 }
 
-// One readable message per kind of failure; the details stay out of the UI
+// One readable message per kind of failure
 fn describe(error: ureq::Error) -> String {
     match error {
         ureq::Error::StatusCode(401) => "The server didn't accept the sync code".to_string(),

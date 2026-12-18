@@ -58,19 +58,19 @@ function Workspace({ onLocked }: WorkspaceProps) {
   const visibleItems = sortItemsForView(viewItems, activeView, sortBy);
   const selectedId = getSelectedId(selection);
 
-  //* A new view starts with nothing selected; a detail loads only after a click
+  // A new view starts with nothing selected
   function handleSelectView(view: ActiveView) {
     setActiveView(view);
     setSelection({ mode: "none" });
   }
 
-  // Search finds items from every view, so show them where they're always listed
+  // Search finds items from every view, so open them in All items
   function handleOpenFromPalette(id: string) {
     setActiveView("all");
     setSelection({ mode: "view", id });
   }
 
-  // Rust wipes the key first; only then the lock screen
+  // Rust wipes the key first, then the lock screen shows
   async function handleLock() {
     await lockVault();
     onLocked();
@@ -101,7 +101,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
     if (selection.mode === "edit" || selection.mode === "new") return;
     let moveOrder = visibleItems;
     if (activeView === "audit") {
-      // The order of the two Audit sections; an item listed in both counts once
+      // Same order as the Audit sections, an item in both counts once
       const reusedItems = visibleItems.filter((item) => item.isReused);
       const weakOnlyItems = visibleItems.filter(
         (item) => item.isWeak && !item.isReused,
@@ -130,14 +130,13 @@ function Workspace({ onLocked }: WorkspaceProps) {
     }
   }
 
-  // A sync replaced vault.db: the selected item may be gone, the settings changed
+  // A sync replaced vault.db, so the item may be gone and the settings changed
   function handleVaultDownloaded() {
     setSelection({ mode: "none" });
     refresh();
     reloadSettings();
   }
 
-  // Show the saved item
   function handleSaved(id: string) {
     setSelection({ mode: "view", id });
     refresh();
@@ -195,7 +194,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
         onCancel={handleCancel}
         onSaved={handleSaved}
       />
-      {/* Opens only once both are loaded, so it appears complete, without a jump */}
+      {/* Opens only once both are loaded, so it doesn't jump */}
       {isSettingsOpen &&
         settings !== null &&
         sync.syncSettings !== "loading" && (

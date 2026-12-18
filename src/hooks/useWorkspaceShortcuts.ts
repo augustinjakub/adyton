@@ -13,21 +13,21 @@ type WorkspaceShortcuts = {
   onSelectView: (view: ActiveView) => void;
 };
 
-// ⌘ on macOS, Ctrl elsewhere; Esc on its own
+// ⌘ on macOS, Ctrl elsewhere
 function useWorkspaceShortcuts(shortcuts: WorkspaceShortcuts) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const isModifierDown = isMac ? event.metaKey : event.ctrlKey;
       const key = event.key.toLowerCase();
 
-      // Locking wins over everything, even an open dialog (fail closed)
+      // Locking always wins, even over an open dialog
       if (isModifierDown && key === "l") {
         event.preventDefault();
         shortcuts.onLock();
         return;
       }
 
-      // An open dialog owns the keyboard and handles its own Esc
+      // An open dialog handles its own keys
       const openDialog = document.querySelector(
         '[role="dialog"], [role="alertdialog"]',
       );
@@ -43,13 +43,13 @@ function useWorkspaceShortcuts(shortcuts: WorkspaceShortcuts) {
         target.tagName === "INPUT" || target.tagName === "TEXTAREA";
       const isArrow = event.key === "ArrowDown" || event.key === "ArrowUp";
       if (isArrow && !isTyping) {
-        event.preventDefault(); // the list would also scroll by itself
+        event.preventDefault(); // or the list scrolls too
         shortcuts.onMove(event.key === "ArrowDown" ? 1 : -1);
         return;
       }
       if (!isModifierDown) return;
 
-      // preventDefault: the webview must not run its own shortcut too (Ctrl+N = new window)
+      // So the webview doesn't run its own shortcut too (Ctrl+N opens a window)
       if (key === "k") {
         event.preventDefault();
         shortcuts.onOpenPalette();
@@ -77,7 +77,7 @@ function useWorkspaceShortcuts(shortcuts: WorkspaceShortcuts) {
       }
     }
 
-    // true = capture phase: runs before React's handlers, while every dialog is still on screen
+    // Capture phase, so it runs before React's handlers while dialogs are still open
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [shortcuts]);

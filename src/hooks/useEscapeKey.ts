@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 
-// Esc closes the open dialog wherever focus is. A listener on the dialog itself
-// misses the key after a click on its plain text, which moves focus to <body>
+// On window, because a click on dialog text moves focus to <body> and the dialog would miss Esc
 function useEscapeKey(onEscape: () => void) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {

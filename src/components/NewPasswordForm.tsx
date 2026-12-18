@@ -10,7 +10,7 @@ type NewPasswordFormProps = {
   label?: string;
   submitLabel: string;
   onBack: () => void;
-  // The parent decides what happens with the password (create vault, recover…)
+  // The parent decides what to do with the password
   onSubmit: (password: string) => Promise<void>;
 };
 
@@ -20,14 +20,14 @@ function NewPasswordForm({
   onBack,
   onSubmit,
 }: NewPasswordFormProps) {
-  // The new password stays inside this form until it's handed to the parent once
+  // The new password stays in this form until it's handed to the parent once
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [isRevealed, setIsRevealed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Characters, like Rust: .length counts an emoji as 2 (UTF-16 units)
+  // Characters like Rust, .length counts an emoji as 2
   const isLongEnough = Array.from(password).length >= MIN_LENGTH;
   const canSubmit = isLongEnough && password === confirm && !isSubmitting;
 
@@ -39,14 +39,14 @@ function NewPasswordForm({
     try {
       await onSubmit(password);
     } catch {
-      // One place for errors, whichever screen uses this form
+      // One place for errors, whatever screen uses the form
       setError("Couldn't save the password. Try again.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  // The row under the confirm field shows one message at a time
+  // One message at a time under the confirm field
   let message: string | null = null;
   if (error !== null) {
     message = error;
@@ -99,7 +99,7 @@ function NewPasswordForm({
           />
         </label>
 
-        {/* This row is always there, so the layout doesn't jump when a message appears */}
+        {/* Always there, so the layout doesn't jump */}
         <div className="flex items-center justify-between text-micro">
           <button
             type="button"

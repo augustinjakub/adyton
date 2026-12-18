@@ -8,13 +8,12 @@ import NewPasswordForm from "./NewPasswordForm";
 
 type Step = "idle" | "current" | "new";
 
-// Changes the master password in two steps, like recovery: the current
-// password is checked first and isn't kept while the new one is typed
+// Two steps, so the current password isn't kept while the new one is typed
 function MasterPasswordSection() {
   const [step, setStep] = useState<Step>("idle");
   const [isChanged, setIsChanged] = useState(false);
 
-  // Closing Settings or locking half-way must not leave a change pending
+  // Closing Settings or locking halfway must not leave a change pending
   useEffect(() => {
     return () => {
       cancelPasswordChange();
@@ -22,13 +21,13 @@ function MasterPasswordSection() {
   }, []);
 
   async function handleNewPassword(newPassword: string) {
-    // If this throws, NewPasswordForm shows its error line
+    // If this throws, NewPasswordForm shows the error
     await finishPasswordChange(newPassword);
     setIsChanged(true);
     setStep("idle");
   }
 
-  // Back from the new password drops the permission the first step got
+  // Going back drops the permission from the first step
   function handleBackToCurrent() {
     cancelPasswordChange();
     setStep("current");

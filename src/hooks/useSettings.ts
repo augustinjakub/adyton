@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { getSettings, updateSettings } from "../services/vaultService";
 import type { AppSettings } from "../types/vault";
 
-// Security settings live in the backend, not in localStorage
+// Security settings live in Rust, not in localStorage
 function useSettings() {
-  // null until the backend answers
+  // null until Rust answers
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
   useEffect(() => {
@@ -20,13 +20,12 @@ function useSettings() {
     };
   }, []);
 
-  // The backend checks the whole object, stores it and answers with what it saved
   async function changeSettings(newSettings: AppSettings) {
     const saved = await updateSettings(newSettings);
     setSettings(saved);
   }
 
-  // After a sync download: the new vault.db brings its own settings
+  // After a sync download, the new vault.db has its own settings
   async function reloadSettings() {
     setSettings(await getSettings());
   }

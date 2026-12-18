@@ -18,8 +18,7 @@ const INITIALS_SIZES = {
   inspector: "size-10 rounded-tile text-ui",
 };
 
-//? Icons ship with the app: fetching them from the web would tell a server
-//? which sites the user has accounts on
+// Icons ship with the app, fetching them would tell a server which sites the user has accounts on
 function findBrandIcon(website: string) {
   try {
     const fullUrl = website.includes("://") ? website : `https://${website}`;
@@ -34,7 +33,7 @@ function findBrandIcon(website: string) {
 
 function getInitials(title: string) {
   const words = title.trim().split(/\s+/);
-  // Array.from splits into characters, so an emoji isn't cut in half
+  // Array.from splits by character, so an emoji isn't cut in half
   const firstLetters = words.slice(0, 2).map((word) => Array.from(word)[0]);
   return firstLetters.join("").toUpperCase();
 }

@@ -8,15 +8,14 @@ type CopyValueProps = {
   children: ReactNode;
 };
 
-// The value itself is the copy button, like Apple Passwords copying goes
-// through the backend
+// The value itself is the copy button. Rust does the copying
 function CopyValue({
   itemId,
   field,
   className = "",
   children,
 }: CopyValueProps) {
-  // null = nothing copied just now. A number = the "Copied" note is showing
+  // null = nothing copied, a number = the "Copied" note is showing
   const [clearSeconds, setClearSeconds] = useState<number | null>(null);
 
   useEffect(() => {

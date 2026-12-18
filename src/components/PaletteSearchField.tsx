@@ -6,8 +6,7 @@ type PaletteSearchFieldProps = {
   onQueryChange: (query: string) => void;
 };
 
-// Built like the title bar's search button (same padding, icon box and
-// text), so nothing moves when the button turns into this field
+// Built like the title bar's search button, so nothing moves when it turns into this
 function PaletteSearchField({
   query,
   activeRowId,
@@ -19,8 +18,7 @@ function PaletteSearchField({
         <MagnifyingGlassIcon size={13} />
       </span>
       <div className="relative min-w-0 flex-1 text-label">
-        {/* Our own placeholder, a span like the button's text: WebKit draws an
-            input's text half a pixel higher, so the native one jumped */}
+        {/* Own placeholder, WebKit draws input text half a pixel higher and it jumped */}
         {query === "" && (
           <span
             aria-hidden="true"
@@ -29,7 +27,7 @@ function PaletteSearchField({
             Search or run a command
           </span>
         )}
-        {/* Focus never leaves this field; it tells screen readers which row is active */}
+        {/* Focus stays here, it tells screen readers which row is active */}
         <input
           type="text"
           role="combobox"

@@ -6,7 +6,7 @@ import {
 } from "../services/vaultService";
 import type { SyncKeep, SyncResult, SyncSettings } from "../types/vault";
 
-// "unchanged" = up to date: nothing happened, so it gets no colour
+// "unchanged" gets no color, nothing happened
 export type SyncMessage = {
   text: string;
   tone: "changed" | "unchanged" | "error";
@@ -23,13 +23,12 @@ function resultText(result: SyncResult) {
   return "Up to date";
 }
 
-// The rail's Sync button and Settings both need to know if this vault is
-// connected, so it's loaded once here, before Settings can open
+// Loaded once here, because the Sync button and Settings both need it
 function useSync(onNotConnected: () => void, onDownloaded: () => void) {
   const [syncSettings, setSyncSettings] =
     useState<LoadedSyncSettings>("loading");
   const [isSyncing, setIsSyncing] = useState(false);
-  // Outlasts isSyncing until the icon has finished its turn (see finishTurn)
+  // Stays on until the icon finishes its turn
   const [isSpinning, setIsSpinning] = useState(false);
   const [isConflict, setIsConflict] = useState(false);
   const [message, setMessage] = useState<SyncMessage | null>(null);
@@ -50,7 +49,6 @@ function useSync(onNotConnected: () => void, onDownloaded: () => void) {
     };
   }, []);
 
-  // The result hides itself after a few seconds
   useEffect(() => {
     if (message === null) return;
     const timer = setTimeout(() => setMessage(null), MESSAGE_MS);
@@ -94,8 +92,7 @@ function useSync(onNotConnected: () => void, onDownloaded: () => void) {
     run(() => resolveSyncConflict(keep));
   }
 
-  // Called by the icon after every full turn: a fast sync still shows one
-  // whole turn, and the icon never stops halfway
+  // After every full turn, so the icon never stops halfway
   function finishTurn() {
     if (!isSyncing) setIsSpinning(false);
   }

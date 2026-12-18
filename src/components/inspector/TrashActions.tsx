@@ -12,7 +12,7 @@ type TrashActionsProps = {
   onRemoved: () => void;
 };
 
-// Header buttons for an item in Trash. It's read-only, so no Edit and no star
+// Trash is read-only, so no Edit and no star
 function TrashActions({ itemId, itemTitle, onRemoved }: TrashActionsProps) {
   const [isConfirming, setIsConfirming] = useState(false);
 

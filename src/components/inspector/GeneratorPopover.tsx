@@ -9,7 +9,7 @@ type GeneratorPopoverProps = {
   onClose: () => void;
 };
 
-// A passphrase with a word count. Every candidate comes from the backend
+// Every candidate comes from Rust
 function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
   const [wordCount, setWordCount] = useState(4);
   // Goes up on "generate another", so the effect runs again
@@ -22,7 +22,7 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
     let ignore = false;
     async function generate() {
       const result = await generatePassword(wordCount);
-      // Dragging the slider asks many times; only the newest answer counts
+      // Dragging the slider asks many times, only the newest answer counts
       if (!ignore) setPreview(result);
     }
     generate();
@@ -34,7 +34,7 @@ function GeneratorPopover({ onUse, onClose }: GeneratorPopoverProps) {
 
   return (
     <>
-      {/* Invisible layer under the popover: a click outside closes it */}
+      {/* Invisible layer, a click outside closes the popover */}
       <div onClick={onClose} className="fixed inset-0 z-20" />
       <div
         role="dialog"

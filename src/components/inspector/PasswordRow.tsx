@@ -13,11 +13,9 @@ type PasswordRowProps = {
 
 const MASK_DOTS = Array.from({ length: 16 });
 
-// View mode holds a plaintext password only here, and only after the user
-// pressed the eye (ItemForm holds one while editing). ViewLedger gives it
-// key={item id}, so every new item starts hidden
+// The only place view mode holds a password, and only after the eye is pressed
 function PasswordRow({ itemId, strength }: PasswordRowProps) {
-  //* null = hidden. Hiding drops the password from state, not just from the screen
+  // null = hidden. Hiding removes the password from state, not just the screen
   const [revealed, setRevealed] = useState<string | null>(null);
 
   async function handleToggleReveal() {
@@ -33,7 +31,7 @@ function PasswordRow({ itemId, strength }: PasswordRowProps) {
     return (
       <>
         <p className="leading-6 text-ink-muted">None</p>
-        {/* Empty meter slot: same row height as an item with a password */}
+        {/* Empty slot, so the row has the same height */}
         <div className="mt-2 h-3.5" />
       </>
     );

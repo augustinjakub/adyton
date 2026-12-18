@@ -23,7 +23,7 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
       const syncCode = await connectSync(serverUrl);
       onConnected({ serverUrl: serverUrl.trim(), syncCode });
     } catch (rustError) {
-      // Rust's messages are written for the user (address rule, unreachable)
+      // Rust's error messages are written for the user
       setError(String(rustError));
     } finally {
       setIsConnecting(false);

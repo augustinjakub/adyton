@@ -8,7 +8,6 @@ type FormActionsProps = {
   onCancel: () => void;
 };
 
-// Header buttons while editing or creating
 function FormActions({
   isNew,
   canSave,
@@ -21,7 +20,7 @@ function FormActions({
       <button type="button" onClick={onCancel} className="btn btn-secondary">
         Cancel
       </button>
-      {/* type="submit": clicking Save and pressing Enter both send the form */}
+      {/* submit, so Save and Enter both send the form */}
       <button type="submit" disabled={!canSave} className="btn btn-primary">
         {isNew ? "Add item" : "Save"}
       </button>

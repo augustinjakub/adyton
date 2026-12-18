@@ -1,9 +1,8 @@
-// The structs that cross the IPC boundary, in both directions (see vault.ts).
-// Only what is listed here can ever reach the webview.
+// Everything that crosses IPC (matches vault.ts). Nothing else can reach the webview
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-// camelCase so the JSON keys match TS: is_unlocked -> isUnlocked
+// camelCase so the keys match TS, is_unlocked becomes isUnlocked
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultStatus {
@@ -11,14 +10,13 @@ pub struct VaultStatus {
     pub is_unlocked: bool,
 }
 
-// Goes out in the item detail. Only score and label: see strength.rs
 #[derive(Serialize)]
 pub struct StrengthSummary {
     pub score: u8,
     pub label: String,
 }
 
-// Out, for the list. No password and no notes: the list never needs them
+// For the list, no password and no notes
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultItemSummary {
@@ -30,11 +28,10 @@ pub struct VaultItemSummary {
     pub is_reused: bool,
     pub is_weak: bool,
     pub updated_at: i64,
-    pub deleted_at: Option<i64>, // None -> null in JS
+    pub deleted_at: Option<i64>, // None is null in JS
 }
 
-// Out, for the inspector: the summary fields again (Rust has no TS `&`) plus the
-// details. Still no password field, so serde can't send one by mistake.
+// For the inspector. No password field, so serde can't send one by mistake
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultItemDetail {
@@ -53,14 +50,14 @@ pub struct VaultItemDetail {
     pub reused_with: Vec<ReusedSibling>,
 }
 
-// Another item with the same password: only what the callout shows
+// Another item with the same password
 #[derive(Serialize)]
 pub struct ReusedSibling {
     pub id: String,
     pub title: String,
 }
 
-// In, from the item form. Holds the typed password: every field is wiped on drop
+// From the item form. Holds the typed password, so it's wiped on drop
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultItemInput {
@@ -72,17 +69,14 @@ pub struct VaultItemInput {
     pub is_favorite: bool,
 }
 
-// Comes in from the webview: one answer of the 3-word check.
-// Recovery words are part of the secret: wiped however the command ends
+// One answer of the 3-word check. Wiped on drop, the words are secret
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct WordCheck {
     pub position: usize,
     pub word: String,
 }
 
-// Both directions: out from get_settings, in to update_settings. The same JSON
-// is what settings.rs stores (encrypted), so these names are a disk format too.
-// Nothing secret, so no Zeroize.
+// Also stored encrypted on disk, so renaming a field breaks old settings
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
@@ -90,8 +84,7 @@ pub struct AppSettings {
     pub clipboard_clear_seconds: u32,
 }
 
-// Out to Settings: the server and the code, so other devices can join.
-// The code reaches JS by design (it's shown on screen); the Rust copy is wiped.
+// Shown in Settings so other devices can join. The Rust copy is wiped
 #[derive(Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncSettings {

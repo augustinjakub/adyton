@@ -11,8 +11,6 @@ type SettingChoiceProps = {
   onChange: (value: string) => void;
 };
 
-// One setting: its name, one line about it, and a track whose active option
-// is a raised pill (design.md recipe)
 function SettingChoice({
   title,
   description,

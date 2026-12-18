@@ -1,14 +1,12 @@
 import { useEffect } from "react";
 import { onVaultLocked, reportActivity } from "../services/vaultService";
 
-// What counts as "the user is still here"
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "wheel"];
 
-// Rust's clock needs a sign of life now and then, not every mouse move
+// Rust needs a sign of life now and then, not every mouse move
 const REPORT_EVERY_MS = 5_000;
 
-// Rust keeps the idle clock and locks by itself (idle_lock.rs). This hook only
-// reports activity and shows the lock screen when Rust says it has locked.
+// Rust does the locking, this hook only reports activity and shows the lock screen
 function useIdleLock(onLocked: () => void) {
   useEffect(() => {
     let lastReport = 0;
@@ -24,12 +22,11 @@ function useIdleLock(onLocked: () => void) {
       window.addEventListener(eventName, handleActivity);
     }
 
-    // listen() hands back its stop function only later, so keep the promise
+    // listen() gives the stop function only later, so keep the promise
     const stopListeningPromise = onVaultLocked(onLocked);
 
-    // Runs on lock (Workspace unmounts)
     return () => {
-      // Stops as soon as listening has started, even if that's after this cleanup
+      // Stops even if listening only starts after this cleanup
       stopListeningPromise.then((stopListening) => stopListening());
       for (const eventName of ACTIVITY_EVENTS) {
         window.removeEventListener(eventName, handleActivity);

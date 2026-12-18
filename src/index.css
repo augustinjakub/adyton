@@ -13,7 +13,7 @@
 }
 
 @theme {
-  /* Disable Tailwind's default palette so IntelliSense only shows Adyton tokens */
+  /* No default palette, so only Adyton's colors show up */
   --color-*: initial;
 
   /* Fonts */
@@ -41,15 +41,14 @@
   --text-nano: 0.625rem;
   --text-nano--line-height: 0.75rem;
 
-  /* Radius: small steps, never the "everything round" look */
+  /* Small radii, never the "everything round" look */
   --radius-*: initial;
   --radius-micro: 2px;
   --radius-sharp: 4px;
   --radius-tile: 6px;
   --radius-full: 9999px;
 
-  /* Surfaces: neutral grey. Dark inspector one step lighter than the list,
-     so the two panes don't blend */
+  /* Dark inspector is one step lighter than the list, so they don't blend */
   --color-surface-chrome: light-dark(#f0f0f0, #0b0b0b);
   --color-surface-base: light-dark(#f8f8f8, #111111);
   --color-surface-elevated: light-dark(#ffffff, #1e1e1e);
@@ -57,15 +56,14 @@
     rgb(0 0 0 / 0.07),
     rgb(255 255 255 / 0.1)
   );
-  /* The active pill on a track (Settings segments): lighter than the track in both modes */
+  /* Active pill in Settings, lighter than its track in both modes */
   --color-surface-raised: light-dark(#ffffff, rgb(255 255 255 / 0.12));
   --color-surface-inspector: light-dark(#ffffff, #161616);
   --color-surface-input: light-dark(#ffffff, #1c1c1c);
-  /* Raised controls (buttons, search bar, selected row, +): white paper in
-     light mode, a faint white glass in dark mode */
+  /* Raised controls, white in light mode and faint glass in dark mode */
   --color-surface-control: light-dark(#ffffff, rgb(255 255 255 / 0.06));
   --color-surface-control-active: light-dark(#ffffff, rgb(255 255 255 / 0.1));
-  /* Hover on a raised control: a shade of the key itself, not a grey layer over it */
+  /* Hover is a shade of the control itself, not a grey layer */
   --color-surface-control-hover: light-dark(#f8f8f8, rgb(255 255 255 / 0.1));
   --color-surface-subtle: light-dark(
     rgb(0 0 0 / 0.05),
@@ -84,28 +82,26 @@
   --color-scrim: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5));
 
   --shadow-*: initial;
-  /* Floating panels: a lit top edge like the rail glass, then the drop shadow */
+  /* Floating panels, a lit top edge and a drop shadow */
   --shadow-overlay:
     inset 0 0.5px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08)),
     0 16px 40px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
-  /* Inputs: shade at the top inside, so a field looks pressed in, not raised */
+  /* Inputs, shade at the top so a field looks pressed in */
   --shadow-inset: inset 0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4));
-  /* Raised controls: the highlight + a thin outline and lift */
+  /* Raised controls, a highlight and a small lift */
   --shadow-glass:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08)),
     0 1px 3px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
 
-  /* Ink: no brand hue, the ink itself is the app's colour */
+  /* No brand color, the ink itself is the app's color */
   --color-ink-primary: light-dark(#111111, #f5f5f5);
   --color-ink-secondary: light-dark(#525252, #a3a3a3);
   --color-ink-muted: light-dark(#6b6b6b, #8a8a8a);
   --color-ink-inverse: light-dark(#ffffff, #111111); /* text on an ink button */
   --color-focus: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.4));
 
-  /* Signals, the only colours: the macOS window buttons (Kuba, 17.12), measured in
-     Display P3 (the Mac screen's colour space), so dark mode matches them. Light mode: the same
-     hues made darker in OKLCH (same chroma and hue), also in P3. Text 4.5:1, -fill shapes 3:1 everywhere.
-     Green = strong, yellow = the star and Weak/Fair, red = reused/weak dots, errors, delete */
+  /* The only colors, taken from the macOS window buttons in Display P3.
+     Light mode uses darker versions. Text has 4.5:1 contrast, shapes 3:1 */
   --color-signal-success: light-dark(color(display-p3 0.185 0.515 0), color(display-p3 0.447 0.784 0.275));
   --color-signal-success-fill: light-dark(color(display-p3 0.304 0.634 0.091), color(display-p3 0.447 0.784 0.275));
 
@@ -141,7 +137,7 @@
     line-height: var(--text-ui--line-height);
     color: var(--color-ink-primary);
     background-color: var(--color-surface-base);
-    -webkit-user-select: none; /* macOS WebKit only understands the prefixed version */
+    -webkit-user-select: none; /* WebKit needs the prefix */
     user-select: none;
     cursor: default;
     -webkit-font-smoothing: antialiased;
@@ -187,7 +183,7 @@
   .btn-secondary {
     @apply bg-surface-control text-ink-primary shadow-glass hover:bg-surface-control-hover active:shadow-inset;
   }
-  /* Quiet: text only until hover. Cancel in the dialogs */
+  /* Text only until hover */
   .btn-ghost {
     @apply text-ink-secondary hover:bg-surface-selected hover:text-ink-primary;
   }
@@ -200,18 +196,17 @@
   .field {
     @apply w-full rounded-sharp border border-border-hairline bg-surface-input px-2.5 py-1.5 text-ink-primary shadow-inset placeholder:text-ink-muted focus:border-focus focus:outline-none;
   }
-  /* Edit mode input over a view-mode line: 2px taller and drawn 1px higher, so
-     the text stays put; -mb-0.5 gives the 2px back, so no row below moves */
+  /* 2px taller and 1px higher than the view line so the text stays put,
+     -mb-0.5 gives the 2px back so nothing below moves */
   .field-inline {
     @apply relative -top-px -mb-0.5 -ml-2.75 block w-[calc(100%+11px)] rounded-sharp border border-border-hairline bg-surface-input px-2.5 py-0 text-ink-primary shadow-inset placeholder:text-ink-muted focus:border-focus focus:outline-none;
   }
   .kbd {
-    /* Sans like macOS menus (⌘ comes from the system font); tracking spaces ⌘ from the key,
-       pr is 1 px less because tracking also adds space after the last letter.
-       min-w = the width of "Esc", so every Mac keycap is the same; "Ctrl+N" may still grow */
+    /* pr is 1px less because tracking adds space after the last letter.
+       min-w is the width of "Esc", so Mac keycaps match but "Ctrl+N" can grow */
     @apply inline-flex h-3.5 min-w-6.5 shrink-0 items-center justify-center rounded-micro bg-surface-control pl-1 pr-0.75 font-sans text-nano tracking-widest text-ink-muted shadow-glass;
   }
-  /* Every floating panel: popovers, the palette, dialogs */
+  /* Popovers, the palette and dialogs */
   .glass-panel {
     @apply rounded-sharp border border-border-hairline bg-surface-elevated shadow-overlay;
   }
@@ -232,8 +227,7 @@
   }
 }
 
-/* Reduce motion (a system setting): no animation anywhere. Outside any @layer,
-   so it beats Tailwind's utilities (animate-spin, animate-fade-in) */
+/* Reduce motion turns off all animation. Outside @layer, so it beats Tailwind's utilities */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

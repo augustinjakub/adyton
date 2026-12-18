@@ -1,6 +1,5 @@
-// What this device remembers about sync, in its own file next to vault.db.
-// Not inside vault.db: that file is what gets synced, so the other device's
-// copy would overwrite it. Encrypted with the Vault Key, like the settings.
+// This device's sync info, in its own encrypted file. Not in vault.db,
+// because vault.db gets synced and the other device would overwrite it
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,29 +8,27 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::crypto::{self, Encrypted};
 use crate::items;
 
-// The AAD: binds this file's ciphertext to its purpose (see settings.rs)
 const SYNC_STATE_LABEL: &[u8] = b"adyton/v1/sync-state";
 
 const DAMAGED: &str = "The sync settings are damaged";
 const SAVE_FAILED: &str = "Could not save the sync settings";
 
-// The sync code is the login to the server: wiped on drop
+// The sync code is the server login, so wiped on drop
 #[derive(Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct SyncState {
     pub server_url: String,
     pub sync_code: String,
-    // The server version this device last uploaded or downloaded
+    // The server version this device last saw
     pub last_version: u64,
-    // SHA-256 of vault.db at that moment: a different hash = changed since
+    // Hash of vault.db at that moment, a different hash means it changed
     pub last_file_hash: [u8; 32],
 }
 
-// Next to vault.db, in the same app data folder
 pub fn sync_state_path(vault_path: &Path) -> PathBuf {
     vault_path.with_file_name("sync-state.bin")
 }
 
-// No file = this device isn't connected to a server
+// No file = not connected
 pub fn read_sync_state(path: &Path, vault_key: &[u8; 32]) -> Result<Option<SyncState>, String> {
     if !path.exists() {
         return Ok(None);
@@ -40,7 +37,7 @@ pub fn read_sync_state(path: &Path, vault_key: &[u8; 32]) -> Result<Option<SyncS
         Ok(bytes) => bytes,
         Err(_) => return Err(DAMAGED.to_string()),
     };
-    // File layout: nonce (12) | ciphertext. Checked first, so the slices can't panic.
+    // Nonce (12) then ciphertext. Checked first, so the slices can't panic
     if bytes.len() < 12 {
         return Err(DAMAGED.to_string());
     }
@@ -68,12 +65,12 @@ pub fn write_sync_state(
     vault_key: &[u8; 32],
     state: &SyncState,
 ) -> Result<(), String> {
-    // Holds the sync code: wrapped so the buffer is wiped
+    // Holds the sync code, so it gets wiped
     let json = match serde_json::to_vec(state) {
         Ok(json) => Zeroizing::new(json),
         Err(_) => return Err(SAVE_FAILED.to_string()),
     };
-    // Padded like the settings, so the file size doesn't show the URL's length
+    // Padded so the file size doesn't show the URL's length
     let padded = items::pad_json(&json);
     let encrypted = crypto::encrypt(vault_key, &padded, SYNC_STATE_LABEL)?;
 
@@ -95,14 +92,14 @@ pub fn delete_sync_state(path: &Path) -> Result<(), String> {
     }
 }
 
-// 16 random bytes = 128 bits: can't be guessed over the network, short enough to type
+// 128 random bits, can't be guessed but still short enough to type
 pub fn new_sync_code() -> Result<String, String> {
     let mut bytes = Zeroizing::new([0u8; 16]);
     crypto::fill_random(bytes.as_mut_slice())?;
 
     let mut code = String::with_capacity(32);
     for byte in bytes.iter() {
-        // Two hex digits per byte, e.g. 7 -> "07", 255 -> "ff"
+        // Two hex digits per byte, 7 becomes "07"
         code.push_str(&format!("{byte:02x}"));
     }
     Ok(code)
@@ -114,7 +111,7 @@ mod tests {
 
     const KEY: [u8; 32] = [7u8; 32];
 
-    // A fresh folder in the OS temp dir (same idea as in vault_file.rs)
+    // A fresh temp folder, like in vault_file.rs
     fn temp_state_path() -> std::path::PathBuf {
         let mut name = [0u8; 8];
         crypto::fill_random(&mut name).unwrap();

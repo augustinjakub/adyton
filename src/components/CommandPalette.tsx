@@ -20,7 +20,6 @@ type CommandPaletteProps = {
   onClose: () => void;
 };
 
-// The app's search: items and actions in one list
 function CommandPalette({
   items,
   onOpenItem,
@@ -46,13 +45,13 @@ function CommandPalette({
     }),
   ];
 
-  // A new query means a new list, so start again at the top
+  // A new query means a new list, so start at the top
   function handleQueryChange(newQuery: string) {
     setQuery(newQuery);
     setActiveIndex(0);
   }
 
-  // Click and Enter both end here: close first, then do the row's job
+  // Click and Enter both end here, close first then run the row
   function runRow(row: PaletteRow) {
     onClose();
     row.run();
@@ -65,11 +64,11 @@ function CommandPalette({
     if (row) row.scrollIntoView({ block: "nearest" });
   }
 
-  // Keys pressed in the search field bubble up to here (Esc: useEscapeKey)
+  // Keys from the search field bubble up to here
   function handleKeyDown(event: KeyboardEvent) {
     if (rows.length === 0) return;
 
-    // preventDefault: the arrows would move the caret, Enter does nothing else
+    // Otherwise the arrows would move the caret
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveActive(activeIndex < rows.length - 1 ? activeIndex + 1 : 0);
@@ -84,9 +83,9 @@ function CommandPalette({
 
   return (
     <>
-      {/* Dims the window and catches a click anywhere outside the palette */}
+      {/* Dims the window and catches a click outside */}
       <div onClick={onClose} className="fixed inset-0 z-40 bg-scrim" />
-      {/* Keeps the search button's exact place; the panel grows down from it */}
+      {/* Keeps the search button's place, the panel grows down from it */}
       <div className="relative z-50 h-8 w-110">
         <div
           role="dialog"

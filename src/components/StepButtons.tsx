@@ -2,11 +2,9 @@ type StepButtonsProps = {
   submitLabel: string;
   canSubmit: boolean;
   onBack: () => void;
-  className?: string; // the space above, which differs per screen
+  className?: string; // the space above differs per screen
 };
 
-// Back on the left, the form's submit on the right: the end of every
-// onboarding, recovery and password step
 function StepButtons({
   submitLabel,
   canSubmit,
@@ -22,7 +20,7 @@ function StepButtons({
       >
         Back
       </button>
-      {/* type="submit": a click and Enter in a field both send the form */}
+      {/* submit, so a click and Enter both send the form */}
       <button type="submit" disabled={!canSubmit} className="btn btn-primary">
         {submitLabel}
       </button>

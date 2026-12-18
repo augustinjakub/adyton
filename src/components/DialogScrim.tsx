@@ -6,12 +6,11 @@ type DialogScrimProps = {
   children: ReactNode;
 };
 
-// The dimmed window behind a dialog. A press on it or Esc closes the dialog
+// The dimmed background. A press on it or Esc closes the dialog
 function DialogScrim({ onClose, children }: DialogScrimProps) {
   useEscapeKey(onClose);
 
-  // mousedown, not click: a drag that starts in the panel and ends out here
-  // fires its click on the scrim, and that must not close the dialog
+  // mousedown, because a drag from the panel to here would fire click and close it
   function handleMouseDown(event: MouseEvent) {
     if (event.target === event.currentTarget) onClose();
   }

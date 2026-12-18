@@ -4,7 +4,7 @@ import type { SyncSettings } from "../types/vault";
 import SyncConnectForm from "./SyncConnectForm";
 
 type SyncSectionProps = {
-  // null = not connected. Loaded by useSync before Settings opens.
+  // null = not connected
   syncSettings: SyncSettings | null | "failed";
   onChange: (syncSettings: SyncSettings | null) => void;
 };
@@ -23,7 +23,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
     }
   }
 
-  // Cancel closes the whole question, a failed attempt's error too
+  // Cancel also clears an error
   function handleCancel() {
     setIsConfirming(false);
     setError(null);
@@ -40,7 +40,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
     return <SyncConnectForm onConnected={onChange} />;
   }
 
-  // One line under the title: an error, the question, or the server
+  // One line under the title, an error, the question or the server
   let description = syncSettings.serverUrl;
   if (error !== null) {
     description = error;
@@ -92,7 +92,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
       <p className="mt-2 text-label text-ink-muted">
         Sync code for your other devices
       </p>
-      {/* One click selects the whole code for ⌘C: the webview has no clipboard access */}
+      {/* One click selects the code for ⌘C, the webview has no clipboard access */}
       <p className="mt-1 font-mono text-label break-all select-all">
         {syncSettings.syncCode}
       </p>

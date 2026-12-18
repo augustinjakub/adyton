@@ -15,7 +15,7 @@ type ItemViewProps = {
   onGenerateNew: () => void;
 };
 
-//* View only and holds no password
+// Holds no password
 function ItemView({
   detail,
   onChanged,

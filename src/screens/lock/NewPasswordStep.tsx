@@ -8,7 +8,7 @@ type NewPasswordStepProps = {
 
 function NewPasswordStep({ onBack, onUnlocked }: NewPasswordStepProps) {
   async function handleSubmit(password: string) {
-    // If this throws, NewPasswordForm shows its error line
+    // If this throws, NewPasswordForm shows the error
     await finishRecovery(password);
     onUnlocked();
   }

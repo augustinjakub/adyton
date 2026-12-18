@@ -1,5 +1,4 @@
-// The app settings. Both commands need an unlocked vault: the settings are
-// stored encrypted with the Vault Key (settings.rs).
+// Both need an unlocked vault, the settings are encrypted with the Vault Key
 use std::sync::Mutex;
 use tauri::State;
 
@@ -21,7 +20,7 @@ pub fn get_settings(state: State<Mutex<AppState>>) -> Result<AppSettings, String
     read_settings(&vault.connection, &vault.vault_key)
 }
 
-// Returns what was saved, so the dialog shows exactly what Rust stored
+// Returns what was saved, so the dialog shows what Rust stored
 #[tauri::command]
 pub fn update_settings(
     state: State<Mutex<AppState>>,
@@ -36,7 +35,7 @@ pub fn update_settings(
         None => return Err("Vault is locked".to_string()),
     };
 
-    // The dialog offers only allowed values, but a script could send 0 seconds
+    // A script could send 0 seconds, the dialog can't
     if !is_allowed(&settings) {
         return Err("Unsupported setting".to_string());
     }

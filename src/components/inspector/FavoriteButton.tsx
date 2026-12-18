@@ -5,7 +5,6 @@ type FavoriteButtonProps = {
   onToggle: () => void;
 };
 
-// The star in the inspector header, the same in view and edit mode
 function FavoriteButton({ isFavorite, onToggle }: FavoriteButtonProps) {
   return (
     <button

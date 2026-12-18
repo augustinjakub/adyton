@@ -11,7 +11,6 @@ type ItemActionsProps = {
   onEdit: () => void;
 };
 
-// Header buttons for an item that isn't in Trash
 function ItemActions({
   detail,
   onChanged,

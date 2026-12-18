@@ -9,13 +9,13 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{get, put};
 
-// Far above any real vault, small enough that nobody fills the disk in one request
+// Far above a real vault, but nobody can fill the disk in one request
 const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // Localhost by default. From other devices: HTTPS (a reverse proxy), a VPN, or plain
-    // http on your own home network (the app allows http only to private addresses)
+    // Localhost by default. For other devices use HTTPS through a reverse proxy,
+    // or plain http on a home network
     let address = env::var("ADYTON_ADDRESS").unwrap_or("127.0.0.1:8787".to_string());
     let database_path = env::var("ADYTON_DATABASE").unwrap_or("adyton-server.db".to_string());
 

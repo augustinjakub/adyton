@@ -4,7 +4,7 @@ type InspectorHeaderProps = {
   icon: ReactNode;
   title: ReactNode;
   subtitle: string;
-  actions?: ReactNode; // ItemForm leaves it out and places its buttons itself
+  actions?: ReactNode; // ItemForm places its buttons itself
 };
 
 function InspectorHeader({

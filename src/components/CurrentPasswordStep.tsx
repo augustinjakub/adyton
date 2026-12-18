@@ -8,7 +8,7 @@ type CurrentPasswordStepProps = {
 };
 
 function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
-  // Sent to the backend once, then dropped when this step unmounts
+  // Sent to Rust once, gone when this step unmounts
   const [password, setPassword] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);

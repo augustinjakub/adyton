@@ -16,7 +16,6 @@ const TONE_COLORS = {
   error: "text-signal-danger",
 };
 
-// The rail's Sync button with its short result next to it
 function SyncButton({
   isSyncing,
   isSpinning,
@@ -29,7 +28,7 @@ function SyncButton({
       <NavRailItem
         variant="utility"
         icon={
-          // animationiteration fires at the end of every full turn
+          // Fires after every full turn
           <span
             onAnimationIteration={onTurnFinished}
             className={

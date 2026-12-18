@@ -8,7 +8,6 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-// A small "are you sure?" for actions that can't be undone
 function ConfirmDialog({
   title,
   message,
@@ -29,7 +28,7 @@ function ConfirmDialog({
         </h2>
         <p className="mt-1 text-label text-ink-secondary">{message}</p>
         <div className="mt-5 flex justify-end gap-2">
-          {/* Focused first: Enter by accident deletes nothing */}
+          {/* Focused first, so an accidental Enter deletes nothing */}
           <button
             type="button"
             autoFocus

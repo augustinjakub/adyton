@@ -1,5 +1,4 @@
-// Copying a stored field. Rust reads the item and writes the OS clipboard
-// itself: the value never reaches the webview, which only gets the seconds back.
+// Rust copies the field itself, the value never reaches the webview
 use std::sync::Mutex;
 use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
@@ -9,7 +8,7 @@ use crate::commands::items::read_existing_item;
 use crate::settings::read_settings;
 use crate::state::AppState;
 
-// Returns the clear-after seconds, for the "clears in 30s" note
+// Returns the seconds for the "clears in 30s" note
 #[tauri::command]
 pub fn copy_item_secret(
     app: AppHandle,
@@ -27,7 +26,7 @@ pub fn copy_item_secret(
     };
 
     let item = read_existing_item(vault, &id)?;
-    // Only these two fields can ever be copied. Zeroizing: our copy gets wiped too
+    // Only these two fields can be copied, and our copy gets wiped
     let value = match field.as_str() {
         "password" => Zeroizing::new(item.password.clone()),
         "username" => Zeroizing::new(item.username.clone()),
@@ -42,8 +41,7 @@ pub fn copy_item_secret(
     Ok(settings.clipboard_clear_seconds)
 }
 
-// Works while locked: the recovery screen clears the 24 words after a paste.
-// It can only empty the clipboard, never read or write it.
+// Works while locked, the recovery screen clears the pasted words. It can only empty it
 #[tauri::command]
 pub fn clear_clipboard(app: AppHandle) -> Result<(), String> {
     clipboard::clear(&app)

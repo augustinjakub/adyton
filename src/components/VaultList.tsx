@@ -37,7 +37,7 @@ function VaultList({
 }: VaultListProps) {
   const showWarnings = activeView === "all" || activeView === "favorites";
 
-  //* Only for the Audit view; an item can be in both lists
+  // Only for the Audit view, an item can be in both
   const reusedItems = items.filter((item) => item.isReused);
   const weakItems = items.filter((item) => item.isWeak);
 

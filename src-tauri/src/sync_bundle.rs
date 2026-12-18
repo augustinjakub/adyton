@@ -1,13 +1,12 @@
-// A sync bundle is what the server stores: a readable header (everything a new
-// device needs to unlock) followed by the whole vault.db file, encrypted with
-// the Sync Key. The header is the AAD, so no byte of it can change unnoticed.
+// A sync bundle is what the server stores. A readable header (what a new device needs
+// to unlock) plus the whole vault.db encrypted with the Sync Key. The header is the AAD
 use zeroize::Zeroizing;
 
 use crate::crypto::{self, Encrypted};
 
 // Header layout: version (8) | salt (16) | Master Slot nonce (12) | Master Slot ciphertext (48)
 const HEADER_LENGTH: usize = 84;
-// The Master Slot = the 32-byte Vault Key + the 16-byte GCM tag
+// 32-byte Vault Key + 16-byte GCM tag
 const MASTER_SLOT_LENGTH: usize = 48;
 const NONCE_LENGTH: usize = 12;
 
@@ -19,7 +18,7 @@ pub struct BundleHeader {
     pub master_slot: Encrypted,
 }
 
-// Only built after the GCM tag has checked the header and the file together
+// Only exists after the GCM tag checked the header and the file
 pub struct OpenedBundle {
     pub header: BundleHeader,
     pub vault_file: Zeroizing<Vec<u8>>,
@@ -32,7 +31,7 @@ pub fn seal_bundle(
 ) -> Result<Vec<u8>, String> {
     let header_bytes = header_to_bytes(header)?;
     let sync_key = crypto::derive_sync_key(vault_key)?;
-    // The header as AAD: readable on the server, but bound to the encrypted file
+    // Header as AAD, readable on the server but bound to the file
     let encrypted = crypto::encrypt(&sync_key, vault_file, &header_bytes)?;
 
     let mut bundle = header_bytes;
@@ -41,10 +40,10 @@ pub fn seal_bundle(
     Ok(bundle)
 }
 
-// No key needed: a new device reads the salt and the Master Slot to unlock.
-// Nothing here is checked yet; only open_bundle's result can be trusted.
+// No key needed, a new device reads the salt and the slot from here.
+// Nothing is checked yet, only open_bundle's result can be trusted
 pub fn read_bundle_header(bundle: &[u8]) -> Result<BundleHeader, String> {
-    // Checked first, so the slices below can't run past the end (a panic)
+    // Checked first, so the slices below can't panic
     if bundle.len() < HEADER_LENGTH + NONCE_LENGTH {
         return Err(DAMAGED.to_string());
     }
@@ -83,7 +82,7 @@ pub fn open_bundle(vault_key: &[u8; 32], bundle: &[u8]) -> Result<OpenedBundle, 
     };
 
     let sync_key = crypto::derive_sync_key(vault_key)?;
-    // Fails if any byte of the header, the nonce or the file changed, or the key is another vault's
+    // Fails if any byte changed or the key belongs to another vault
     match crypto::decrypt(&sync_key, &encrypted, &bundle[..HEADER_LENGTH]) {
         Ok(vault_file) => Ok(OpenedBundle { header, vault_file }),
         Err(_) => Err("The sync data is damaged or belongs to another vault".to_string()),
@@ -91,12 +90,11 @@ pub fn open_bundle(vault_key: &[u8; 32], bundle: &[u8]) -> Result<OpenedBundle, 
 }
 
 fn header_to_bytes(header: &BundleHeader) -> Result<Vec<u8>, String> {
-    // Any other length would shift every byte after it
     if header.master_slot.ciphertext.len() != MASTER_SLOT_LENGTH {
         return Err(DAMAGED.to_string());
     }
     let mut bytes = Vec::with_capacity(HEADER_LENGTH);
-    // Big-endian: the same byte order on every computer
+    // Big-endian, the same byte order on every computer
     bytes.extend_from_slice(&header.version.to_be_bytes());
     bytes.extend_from_slice(&header.salt);
     bytes.extend_from_slice(&header.master_slot.nonce);
@@ -143,7 +141,7 @@ mod tests {
 
         assert_eq!(header.version, 5);
         assert_eq!(header.salt, [1u8; 16]);
-        // windows(n) = every run of n bytes in a row: is the file anywhere in the bundle?
+        // Is the plain file anywhere in the bundle?
         assert!(
             !bundle
                 .windows(VAULT_FILE.len())
@@ -175,7 +173,7 @@ mod tests {
     fn a_short_bundle_is_an_error_not_a_panic() {
         assert!(read_bundle_header(&[0u8; 10]).is_err());
         assert!(open_bundle(&VAULT_KEY, &[0u8; 95]).is_err());
-        // Header + nonce but no ciphertext: not even a tag to check
+        // Header and nonce but no ciphertext, not even a tag
         assert!(open_bundle(&VAULT_KEY, &[0u8; 96]).is_err());
     }
 

@@ -11,8 +11,7 @@ export function paletteRowId(index: number) {
   return `palette-row-${index}`;
 }
 
-// Rows are options, not buttons: focus stays in the search field, which
-// points at the active row (aria-activedescendant)
+// Rows are options, not buttons. Focus stays in the search field (aria-activedescendant)
 function PaletteResults({
   rows,
   activeIndex,
@@ -26,7 +25,7 @@ function PaletteResults({
   }
 
   return (
-    // Top padding: a gap under the field; bottom: the last row is never cut in half
+    // Bottom padding so the last row is never cut in half
     <div
       id="palette-results"
       role="listbox"
@@ -36,7 +35,7 @@ function PaletteResults({
       {rows.map((row, index) => {
         const isActive = index === activeIndex;
         return (
-          // Rows hold no state, so the index is a safe key (two items can share a title)
+          // Rows have no state, so the index is a safe key (titles can repeat)
           <div
             key={index}
             id={paletteRowId(index)}

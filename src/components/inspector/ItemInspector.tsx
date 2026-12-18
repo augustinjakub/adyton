@@ -27,14 +27,14 @@ function ItemInspector({
   onSaved,
 }: ItemInspectorProps) {
   const [detail, setDetail] = useState<VaultItemDetail | null>(null);
-  //* Goes up after every change, so the effect loads the detail again
+  // Goes up after every change, so the effect loads the detail again
   const [reloadCount, setReloadCount] = useState(0);
   const selectedId = getSelectedId(selection);
 
-  //* Decrypt on demand: the detail loads only after a click, again for every new click
+  // Decrypt on demand, only after a click
   useEffect(() => {
     if (selectedId === null) {
-      // The logo page forgets the last item, so the next click never shows it
+      // Forget the last item, so the next click never shows it
       setDetail(null);
       return;
     }
@@ -42,7 +42,7 @@ function ItemInspector({
     let ignore = false;
     async function loadDetail(id: string) {
       const result = await getVaultItemDetail(id);
-      //* A late answer for an older click must not overwrite the newer one
+      // A late answer for an older click must not overwrite the newer one
       if (!ignore) setDetail(result);
     }
 
@@ -64,7 +64,7 @@ function ItemInspector({
     onSaved(id);
   }
 
-  // A new click whose detail hasn't arrived yet: the old item stays, frozen
+  // New click still loading, the old item stays but frozen
   const isLoading =
     selectedId !== null && detail !== null && detail.id !== selectedId;
 
@@ -82,7 +82,7 @@ function ItemInspector({
       />
     );
   } else if (selectedId === null || detail === null) {
-    // Nothing loaded yet: the logo page stays until the item arrives
+    // Nothing loaded yet, the logo page stays
     return (
       <div className="flex min-w-0 flex-col items-center justify-center gap-3 bg-surface-inspector pb-12">
         <AdytonMark size={20} className="text-ink-muted" />
@@ -90,8 +90,7 @@ function ItemInspector({
       </div>
     );
   } else if (isLoading && selection.mode === "edit") {
-    // Edit never opens on the old item (⌘E while loading): it would decrypt
-    // and save the wrong item
+    // Edit never opens on the old item (⌘E while loading), it would save the wrong one
     return <div className="min-w-0 bg-surface-inspector" />;
   } else if (selection.mode === "edit") {
     content = (
@@ -117,10 +116,10 @@ function ItemInspector({
     );
   }
 
-  // One scroll pane for new, edit and view, so switching never remounts it
+  // One scroll pane for all modes, so switching never remounts it
   return (
     <div className="min-w-0 overflow-y-auto bg-surface-inspector">
-      {/* inert: the old item can't be clicked, copied or focused */}
+      {/* inert, so the old item can't be clicked, copied or focused */}
       <div inert={isLoading} className="max-w-2xl px-10 py-7">
         {content}
       </div>

@@ -1,6 +1,5 @@
-// "Add this device": a new device downloads the vault from the sync server and
-// unlocks it with the master password. Only allowed while no vault exists here,
-// so a join can never overwrite one.
+// "Add this device". Downloads the vault and unlocks it with the master password.
+// Only allowed when no vault exists here, so it can't overwrite one
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::sync::Mutex;
@@ -20,13 +19,12 @@ use crate::vault_file;
 const VAULT_EXISTS: &str = "This device already has a vault";
 const UNAVAILABLE: &str = "App state is unavailable";
 
-// A downloaded bundle opened with the master password
 struct JoinedVault {
     vault_key: Zeroizing<[u8; 32]>,
     opened: OpenedBundle,
 }
 
-// Ok(false) = wrong master password, like unlock_vault
+// Ok(false) = wrong master password
 #[tauri::command(async)]
 pub fn join_sync(
     state: State<Mutex<AppState>>,
@@ -34,7 +32,7 @@ pub fn join_sync(
     sync_code: String,
     master_password: String,
 ) -> Result<bool, String> {
-    // Secrets from IPC: wrapped on the first lines, so these copies get wiped
+    // Wrap them right away so these copies get wiped
     let master_password = Zeroizing::new(master_password);
     let sync_code = Zeroizing::new(sync_code);
 
@@ -49,7 +47,7 @@ pub fn join_sync(
     if app_state.vault_path.exists() {
         return Err(VAULT_EXISTS.to_string());
     }
-    // Released before the slow parts: the download and Argon2id
+    // Released before the download and Argon2id
     drop(app_state);
 
     let bundle = match sync_client::download(&server_url, &sync_code)? {
@@ -69,7 +67,7 @@ pub fn join_sync(
     Ok(true)
 }
 
-// 32 hex characters (new_sync_code); a pasted code may have spaces or capitals
+// 32 hex characters, a pasted code may have spaces or capitals
 fn clean_sync_code(code: &str) -> Result<String, String> {
     let cleaned = code.trim().to_ascii_lowercase();
     let is_hex = cleaned
@@ -81,29 +79,28 @@ fn clean_sync_code(code: &str) -> Result<String, String> {
     Ok(cleaned)
 }
 
-// None = wrong password. The readable header gives the salt and the Master Slot.
+// None = wrong password
 fn open_with_password(bundle: &[u8], master_password: &str) -> Result<Option<JoinedVault>, String> {
     let header = sync_bundle::read_bundle_header(bundle)?;
     let master_key = crypto::derive_master_key(master_password, &header.salt)?;
-    // The slot's GCM tag is the password check, as in unlock_vault
+    // The slot's GCM tag checks the password
     let vault_key =
         match slots::unwrap_vault_key(&master_key, &header.master_slot, slots::MASTER_SLOT_LABEL) {
             Ok(vault_key) => vault_key,
             Err(_) => return Ok(None),
         };
-    // The bundle's own tag: the header just used and the file arrived unchanged
+    // The bundle's tag checks that the header and the file arrived unchanged
     let opened = sync_bundle::open_bundle(&vault_key, bundle)?;
     Ok(Some(JoinedVault { vault_key, opened }))
 }
 
-// Called with the lock held: the file, the sync state, then unlocked
 fn install_joined_vault(
     app_state: &mut AppState,
     joined: JoinedVault,
     server_url: String,
     sync_code: String,
 ) -> Result<(), String> {
-    // Checked again: a vault may have been created during the download
+    // Checked again, a vault may have been created during the download
     if app_state.vault_path.exists() {
         return Err(VAULT_EXISTS.to_string());
     }
@@ -115,7 +112,7 @@ fn install_joined_vault(
     }
     let connection = vault_file::open_vault_file(&app_state.vault_path)?;
 
-    // The first sync point: the version and the file this device starts from
+    // The first sync point for this device
     let saved = SyncState {
         server_url,
         sync_code,
@@ -131,7 +128,7 @@ fn install_joined_vault(
         is_password_change_proven: false,
         last_activity: SystemTime::now(),
     });
-    // A "Create new vault" started earlier and abandoned isn't needed any more
+    // An abandoned "Create new vault" isn't needed anymore
     app_state.pending_setup = None;
     Ok(())
 }
@@ -151,7 +148,7 @@ mod tests {
         std::env::temp_dir().join(format!("adyton-test-{}", hex::encode(name)))
     }
 
-    // The other device's vault (master password PASSWORD), sealed as `version`
+    // The other device's vault, with master password PASSWORD
     fn bundle_from_other_device(version: u64) -> Vec<u8> {
         let folder = temp_folder();
         let path = folder.join("vault.db");
@@ -270,7 +267,7 @@ mod tests {
         fs::remove_dir_all(&folder).unwrap();
     }
 
-    // Talks to a real server, so it only runs on request:
+    // Needs a real server, so it only runs on request:
     // cd server && cargo run --release, then in src-tauri: cargo test -- --ignored
     #[test]
     #[ignore]

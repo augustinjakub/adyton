@@ -7,7 +7,7 @@ pub struct StoredVault {
 
 pub fn open(path: &str) -> rusqlite::Result<Connection> {
     let connection = Connection::open(path)?;
-    // One row per sync token. The server keeps only a hash of the token
+    // One row per sync token, only its hash is kept
     connection.execute(
         "CREATE TABLE IF NOT EXISTS vaults (
             token_hash BLOB PRIMARY KEY,
@@ -40,7 +40,7 @@ pub fn read_vault(
     }
 }
 
-// `Ok(false)` = conflict: the stored version is the same or newer
+// Ok(false) = conflict, the stored version is the same or newer
 pub fn write_vault(
     connection: &Connection,
     token_hash: &[u8; 32],
@@ -51,7 +51,7 @@ pub fn write_vault(
         Some(stored) => stored.version,
         None => 0,
     };
-    // Only a newer version may replace the stored one (no silent overwrite, no rollback)
+    // Only a newer version may replace it (no silent overwrite, no rollback)
     if version <= stored_version {
         return Ok(false);
     }

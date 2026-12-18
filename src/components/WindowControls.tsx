@@ -5,10 +5,9 @@ import { isMac } from "../utils/vaultHelpers";
 const buttonClass =
   "flex w-11.5 items-center justify-center text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink-primary";
 
-// Windows and Linux have no native title bar (decorations: false), so we draw these.
-// Sits in the top-right corner of the nearest `relative` parent.
+// Windows and Linux have no native title bar (decorations: false), so we draw these
 function WindowControls() {
-  // macOS keeps its own traffic lights (tauri.macos.conf.json)
+  // macOS keeps its own traffic lights
   if (isMac) return null;
 
   return (

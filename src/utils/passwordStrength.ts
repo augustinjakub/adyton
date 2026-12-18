@@ -2,7 +2,7 @@ import type { StrengthSummary } from "../types/vault";
 
 const LABELS = { 1: "Weak", 2: "Fair", 3: "Good", 4: "Strong" } as const;
 
-// Only score and label: entropyBits stays in here, it would hint at the length
+// Only score and label leave, the entropy would hint at the length
 export function evaluatePasswordStrength(password: string): StrengthSummary {
   if (!password) return { score: 1, label: "Weak" };
 
@@ -26,7 +26,7 @@ export function evaluatePasswordStrength(password: string): StrengthSummary {
     classes += 1;
   }
 
-  // Characters, not UTF-16 units (an emoji is 1, not 2), like Rust's chars()
+  // Characters like Rust's chars(), .length counts an emoji as 2
   const length = Array.from(password).length;
   const effectiveLength = Math.min(length, new Set(password).size * 1.4);
   const entropyBits = Math.round(effectiveLength * Math.log2(pool));

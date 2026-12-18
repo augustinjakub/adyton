@@ -1,8 +1,7 @@
-// The password generator: EFF words, each followed by a digit or a symbol.
-// Same rules as the old TS generatePassphrase, so the result looks the same.
+// Password generator, EFF words each followed by a digit or a symbol
 use crate::crypto;
 
-// Built into the app at compile time: no file to read (or swap) at runtime
+// Built into the app, so there's no file to swap at runtime
 const EFF_WORDLIST: &str = include_str!("../assets/eff-wordlist.txt");
 
 const MIN_WORDS: u32 = 3;
@@ -12,20 +11,17 @@ const DIGITS: &str = "0123456789";
 const SYMBOLS: &str = "!@#$%&*?";
 const EXTRAS: &str = "0123456789!@#$%&*?";
 
-// 4 random bytes can hold 2^32 different values
 const FOUR_BYTE_VALUES: u64 = 1 << 32;
 
-// Each word gets a digit or symbol after it, at least one of each,
-// so the passphrase passes most sites' password rules
+// At least one digit and one symbol, so it passes most sites' password rules
 pub fn generate_passphrase(word_count: u32) -> Result<String, String> {
-    // The backend checks the range itself, not only the slider in the UI
+    // Checked here too, not only by the slider
     if !(MIN_WORDS..=MAX_WORDS).contains(&word_count) {
         return Err("Word count must be between 3 and 8".to_string());
     }
     let words: Vec<&str> = EFF_WORDLIST.split_whitespace().collect();
     let count = word_count as usize;
 
-    // Two different places: one gets a digit, the other a symbol
     let digit_index = random_below(count)?;
     let mut symbol_index = random_below(count)?;
     if symbol_index == digit_index {
@@ -49,14 +45,11 @@ pub fn generate_passphrase(word_count: u32) -> Result<String, String> {
 
 fn random_char(characters: &str) -> Result<char, String> {
     let index = random_below(characters.len())?;
-    // ASCII only, so one byte is one character
     Ok(characters.as_bytes()[index] as char)
 }
 
-// A fair number from 0 to max - 1. `value % max` alone would favour the small
-// numbers (modulo bias), so values at or above the last full multiple of max
-// are thrown away and drawn again (NIST SP 800-90A, A.5.1, the discard method).
-// Callers pass a list length or a word count, never 0.
+// Fair number from 0 to max - 1. Plain % would favor small numbers (modulo bias),
+// so values past the last full block are drawn again (NIST SP 800-90A, A.5.1)
 fn random_below(max: usize) -> Result<usize, String> {
     let max = max as u64;
     let limit = FOUR_BYTE_VALUES / max * max;
@@ -76,7 +69,7 @@ mod tests {
 
     #[test]
     fn wordlist_is_the_whole_eff_long_list() {
-        // EFF long list: 6^5 = 7 776 words (five dice), "abacus" to "zoom"
+        // EFF long list, 6^5 = 7776 words (five dice)
         let words: Vec<&str> = EFF_WORDLIST.split_whitespace().collect();
         assert_eq!(words.len(), 7776);
         assert_eq!(words[0], "abacus");
@@ -98,7 +91,7 @@ mod tests {
         for word_count in MIN_WORDS..=MAX_WORDS {
             let passphrase = generate_passphrase(word_count).unwrap();
 
-            // Split at the suffixes, not at "-": four EFF words have a hyphen (t-shirt)
+            // Split at the suffixes, not at the hyphen, some words have one (t-shirt)
             let parts: Vec<&str> = passphrase
                 .split_terminator(|character: char| EXTRAS.contains(character))
                 .collect();

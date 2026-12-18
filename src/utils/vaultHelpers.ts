@@ -53,10 +53,8 @@ export async function openSafeWebsite(rawUrl: string): Promise<void> {
       trimmed.includes("://") ? trimmed : `https://${trimmed}`,
     );
     if (url.protocol !== "http:" && url.protocol !== "https:") return;
-    await openUrl(url.toString()).catch(() =>
-      window.open(url.toString(), "_blank", "noopener,noreferrer"),
-    );
+    await openUrl(url.toString());
   } catch {
-    //* Not a web address: do nothing
+    // Not a web address, or Rust refused it
   }
 }

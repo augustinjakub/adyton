@@ -1,5 +1,4 @@
-// The look only, not a secret: kept in localStorage (outside the encrypted
-// vault), because the lock screen must have the right colours before unlock
+// Not a secret, so localStorage is fine. The lock screen needs it before unlock
 export type Theme = "system" | "light" | "dark";
 
 const STORAGE_KEY = "adyton-theme";
@@ -10,7 +9,7 @@ export function getSavedTheme(): Theme {
   return "system";
 }
 
-// index.css switches color-scheme on data-theme; no attribute = follow macOS
+// No attribute = follow the system
 export function applyTheme(theme: Theme) {
   if (theme === "system") {
     document.documentElement.removeAttribute("data-theme");

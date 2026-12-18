@@ -1,5 +1,4 @@
-// The vault's items: create, read, change and delete. Every command needs an
-// unlocked vault, and every change is written with a fresh nonce (items::update_item).
+// Item commands. All need an unlocked vault
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
@@ -9,15 +8,15 @@ use crate::state::{AppState, UnlockedVault};
 use crate::strength;
 use crate::types::{ReusedSibling, VaultItemDetail, VaultItemInput, VaultItemSummary};
 
-// Limits in characters: far above real use, but a pasted file can't slow the
-// app down (the strength check is O(n²), audit B3-2). The form uses the same numbers.
+// Way above real use, but a pasted file can't slow the app down (audit B3-2).
+// The form uses the same numbers
 const MAX_TITLE: usize = 200;
 const MAX_USERNAME: usize = 500;
 const MAX_WEBSITE: usize = 2_000;
 const MAX_PASSWORD: usize = 1_000;
 const MAX_NOTES: usize = 10_000;
 
-// Returns the new item's id, the only thing the form needs to show it
+// Returns the new item's id so the form can show it
 #[tauri::command]
 pub fn create_vault_item(
     state: State<Mutex<AppState>>,
@@ -35,8 +34,7 @@ pub fn create_vault_item(
     check_input(&input)?;
 
     let now = now_millis()?;
-    // clone(): input wipes itself on drop, so its fields can't be moved out.
-    // The copies go into StoredItem, which wipes itself too.
+    // clone() because input wipes itself on drop, StoredItem wipes the copies
     let item = StoredItem {
         title: input.title.clone(),
         username: input.username.clone(),
@@ -51,7 +49,7 @@ pub fn create_vault_item(
     items::insert_item(&vault.connection, &vault.vault_key, &item)
 }
 
-// Every item for the list, without passwords or notes
+// For the list, without passwords or notes
 #[tauri::command]
 pub fn get_vault_summaries(state: State<Mutex<AppState>>) -> Result<Vec<VaultItemSummary>, String> {
     let app_state = match state.lock() {
@@ -68,7 +66,7 @@ pub fn get_vault_summaries(state: State<Mutex<AppState>>) -> Result<Vec<VaultIte
     let mut summaries = Vec::new();
     for (id, item) in &all_items {
         let is_reused = !reused_siblings(id, item, &all_items).is_empty();
-        // Allow-list: every field named; the password is only used for the two flags
+        // Allow-list, the password is only used for the two flags
         summaries.push(VaultItemSummary {
             id: id.clone(),
             title: item.title.clone(),
@@ -81,11 +79,11 @@ pub fn get_vault_summaries(state: State<Mutex<AppState>>) -> Result<Vec<VaultIte
             deleted_at: item.deleted_at,
         });
     }
-    // all_items is dropped here: every decrypted record wipes itself
+    // all_items is dropped here and every record wipes itself
     Ok(summaries)
 }
 
-// Ok(None) = no item with this id (null in JS)
+// Ok(None) = no such item (null in JS)
 #[tauri::command]
 pub fn get_vault_item_detail(
     state: State<Mutex<AppState>>,
@@ -100,7 +98,7 @@ pub fn get_vault_item_detail(
         None => return Err("Vault is locked".to_string()),
     };
 
-    // All items, not just this one: reused_with compares it with every other item
+    // All items, reused_with compares it with every other one
     let all_items = items::read_all_items(&vault.connection, &vault.vault_key)?;
 
     for (item_id, item) in &all_items {
@@ -110,14 +108,14 @@ pub fn get_vault_item_detail(
 
         let reused_with = reused_siblings(item_id, item, &all_items);
         let is_reused = !reused_with.is_empty();
-        // None for an empty password: there is nothing to rate
+        // None for an empty password
         let strength = if item.password.is_empty() {
             None
         } else {
             Some(strength::evaluate_strength(&item.password))
         };
 
-        // Allow-list: the struct has no password field, so it can't be sent
+        // The struct has no password field, so it can't be sent
         return Ok(Some(VaultItemDetail {
             id: item_id.clone(),
             title: item.title.clone(),
@@ -137,8 +135,7 @@ pub fn get_vault_item_detail(
     Ok(None)
 }
 
-// The only command that sends a stored password to the webview: the user pressed
-// the eye (or Edit). One record, only its password.
+// The only command that sends a stored password to the webview, after the eye or Edit
 #[tauri::command]
 pub fn reveal_item_password(state: State<Mutex<AppState>>, id: String) -> Result<String, String> {
     let app_state = match state.lock() {
@@ -151,11 +148,11 @@ pub fn reveal_item_password(state: State<Mutex<AppState>>, id: String) -> Result
     };
 
     let item = read_existing_item(vault, &id)?;
-    // This copy goes through serde and JS and can't be wiped; the item wipes itself
+    // This copy goes to JS and can't be wiped, the item wipes itself
     Ok(item.password.clone())
 }
 
-// The form always sends every field, so the whole record is replaced
+// The form sends every field, so the whole record is replaced
 #[tauri::command]
 pub fn update_vault_item(
     state: State<Mutex<AppState>>,
@@ -174,8 +171,7 @@ pub fn update_vault_item(
     check_input(&input)?;
 
     let old_item = read_existing_item(vault, &id)?;
-    // A new record instead of `old_item.password = …`: replacing a String field
-    // would free the old password unwiped. old_item is dropped whole, and wiped.
+    // A new record, because replacing a String field would free the old password unwiped
     let new_item = StoredItem {
         title: input.title.clone(),
         username: input.username.clone(),
@@ -190,7 +186,7 @@ pub fn update_vault_item(
     items::update_item(&vault.connection, &vault.vault_key, &id, &new_item)
 }
 
-// A star is a preference, not a change to the login, so updated_at stays
+// A star isn't a change to the login, so updated_at stays
 #[tauri::command]
 pub fn toggle_favorite(state: State<Mutex<AppState>>, id: String) -> Result<(), String> {
     let app_state = match state.lock() {
@@ -239,7 +235,6 @@ pub fn restore_from_trash(state: State<Mutex<AppState>>, id: String) -> Result<(
     items::update_item(&vault.connection, &vault.vault_key, &id, &item)
 }
 
-// Permanent: the row is deleted, nothing needs decrypting
 #[tauri::command]
 pub fn delete_permanently(state: State<Mutex<AppState>>, id: String) -> Result<(), String> {
     let app_state = match state.lock() {
@@ -254,13 +249,12 @@ pub fn delete_permanently(state: State<Mutex<AppState>>, id: String) -> Result<(
     items::delete_item(&vault.connection, &id)
 }
 
-// The rules for create and update. The form checks them too, but a script in
-// the webview can skip the form.
+// The form checks this too, but a script can skip the form
 fn check_input(input: &VaultItemInput) -> Result<(), String> {
     if input.title.trim().is_empty() {
         return Err("Title is required".to_string());
     }
-    // chars(), not len(): "ą" is one character but two bytes
+    // chars() not len(), "ą" is one character but two bytes
     if input.title.chars().count() > MAX_TITLE {
         return Err("Title is too long".to_string());
     }
@@ -279,9 +273,7 @@ fn check_input(input: &VaultItemInput) -> Result<(), String> {
     Ok(())
 }
 
-// read_item with "no such item" turned into an error, for the commands that
-// reveal, copy or change one item: for them a missing id is a mistake, not an answer.
-// pub: copy_item_secret in commands/clipboard.rs uses it too
+// Like read_item, but a missing id is an error (also used by clipboard.rs)
 pub fn read_existing_item(vault: &UnlockedVault, id: &str) -> Result<StoredItem, String> {
     match items::read_item(&vault.connection, &vault.vault_key, id)? {
         Some(item) => Ok(item),
@@ -289,15 +281,14 @@ pub fn read_existing_item(vault: &UnlockedVault, id: &str) -> Result<StoredItem,
     }
 }
 
-// Other items outside the Trash with the same password. Computed on every read,
-// never stored, so no change to the vault can forget to update it.
+// Other items with the same password. Computed on every read, so it can't go stale
 fn reused_siblings(
     id: &str,
     item: &StoredItem,
     all_items: &[(String, StoredItem)],
 ) -> Vec<ReusedSibling> {
     let mut siblings = Vec::new();
-    // An empty password isn't reused, and an item in the Trash doesn't count
+    // Empty passwords and Trash don't count
     if item.password.is_empty() || item.deleted_at.is_some() {
         return siblings;
     }
@@ -316,14 +307,13 @@ fn reused_siblings(
     siblings
 }
 
-// Milliseconds since 1970, like JS Date.now(). A clock set before 1970 is an
-// error, not a panic.
+// ms since 1970 like Date.now(). A clock before 1970 is an error, not a panic
 fn now_millis() -> Result<i64, String> {
     let since_1970 = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => duration,
         Err(_) => return Err("The system clock is wrong".to_string()),
     };
-    // as_millis() is a u128; i64 holds about 292 million years of milliseconds
+    // u128 to i64, which holds about 292 million years
     Ok(since_1970.as_millis() as i64)
 }
 
@@ -358,7 +348,7 @@ mod tests {
 
     #[test]
     fn check_input_counts_characters_not_bytes() {
-        // 200 characters, but 400 bytes: len() would refuse it
+        // 200 characters but 400 bytes, len() would refuse it
         let title = "ą".repeat(MAX_TITLE);
 
         assert!(check_input(&input(&title, "")).is_ok());
@@ -402,7 +392,7 @@ mod tests {
 
         // The only other item with this password is in the Trash
         assert!(reused_siblings("a", &all_items[0].1, &all_items).is_empty());
-        // Two empty passwords aren't "the same password"
+        // Two empty passwords aren't the same password
         assert!(reused_siblings("c", &all_items[2].1, &all_items).is_empty());
     }
 }

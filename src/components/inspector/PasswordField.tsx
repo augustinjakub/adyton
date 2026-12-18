@@ -10,7 +10,7 @@ type PasswordFieldProps = {
   startRevealed?: boolean;
 };
 
-// Shows and edits the password that ItemForm holds
+// Edits the password that ItemForm holds
 function PasswordField({
   value,
   onChange,
@@ -19,7 +19,7 @@ function PasswordField({
   const [isRevealed, setIsRevealed] = useState(startRevealed);
   const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
 
-  // Show the chosen password, so the user sees what they're about to save
+  // Show the generated password, so the user sees what they save
   function handleUseGenerated(generated: string) {
     onChange(generated);
     setIsRevealed(true);
@@ -35,7 +35,7 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Type or generate"
-          maxLength={1000} // same limit as Rust (commands/items.rs)
+          maxLength={1000} // same limit as Rust
           autoComplete="new-password"
           spellCheck={false}
           className="field-inline h-6.5 pr-16 font-mono text-secret leading-6 placeholder:font-sans placeholder:text-ui"

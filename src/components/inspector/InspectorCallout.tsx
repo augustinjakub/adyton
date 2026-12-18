@@ -4,10 +4,10 @@ import type { VaultItemDetail } from "../../types/vault";
 type InspectorCalloutProps = {
   detail: VaultItemDetail;
   onSelectItem: (id: string) => void;
-  onGenerateNew?: () => void; // left out in edit mode, where shuffle is right there
+  onGenerateNew?: () => void; // left out in edit mode
 };
 
-// One plain line under the header: the list's red dot, the reason, the fix
+// The red dot, the reason and the fix, under the header
 function InspectorCallout({
   detail,
   onSelectItem,
@@ -36,11 +36,10 @@ function InspectorCallout({
     message = "Weak password";
   }
 
-  // Trash says so in the header; it's read-only, so no fix is offered there
+  // Trash is read-only, so no fix there
   if (message === null || detail.deletedAt !== null) return null;
 
   return (
-    // items-center centres the dot on the text's line box, not its baseline
     <div className="mb-5 flex items-center gap-2.5 text-label">
       <span className="size-1.5 shrink-0 rounded-full bg-signal-danger-fill" />
       <p className="min-w-0 truncate text-ink-secondary">{message}</p>

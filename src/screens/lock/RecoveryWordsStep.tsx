@@ -9,8 +9,7 @@ type RecoveryWordsStepProps = {
 };
 
 function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
-  // The words are as secret as the master password: they live only here,
-  // go to vaultService once, and are dropped when this step unmounts.
+  // The words are as secret as the password, they only live here until unmount
 
   const [words, setWords] = useState<string[]>(() => Array(24).fill(""));
   const [isChecking, setIsChecking] = useState(false);
@@ -30,7 +29,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
     const pasted = event.clipboardData.getData("text");
     const pastedWords = splitRecoveryWords(pasted);
 
-    //* One word: the input pastes it the normal way
+    // One word is pasted the normal way
     if (pastedWords.length < 2) return;
 
     event.preventDefault();

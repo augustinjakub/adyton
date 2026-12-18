@@ -19,7 +19,7 @@ function NavRailItem({
 }: NavRailItemProps) {
   let style =
     "size-8 text-ink-secondary hover:bg-surface-selected hover:text-ink-primary";
-  // "+" and the selected tab are raised glass; everything else is flat
+  // "+" and the selected tab are raised, the rest is flat
   if (variant === "add") {
     style =
       "size-7 bg-surface-control text-ink-primary shadow-glass hover:bg-surface-control-hover";

@@ -1,6 +1,5 @@
-// The idle lock. Rust keeps the only clock: the frontend reports activity
-// (report_activity), and a background thread locks once the vault has been
-// idle too long, even if the webview is frozen, throttled or hidden.
+// Idle lock. The frontend only reports activity, a Rust thread does the locking,
+// so it works even if the webview is frozen or hidden
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, SystemTime};
@@ -10,10 +9,10 @@ use crate::clipboard;
 use crate::settings::read_settings;
 use crate::state::{AppState, lock_and_wipe};
 
-// How often the thread looks: the lock comes at most this late
+// The lock comes at most this late
 const CHECK_EVERY: Duration = Duration::from_secs(5);
 
-// 0 = never. The wall clock counts sleep; setting it forward only locks early
+// 0 = never. Setting the clock forward only locks early
 pub fn is_idle_too_long(
     last_activity: SystemTime,
     auto_lock_minutes: u32,
@@ -23,14 +22,14 @@ pub fn is_idle_too_long(
         return false;
     }
     let limit = Duration::from_secs(auto_lock_minutes as u64 * 60);
-    // Err = the clock went backwards: the time can't be trusted, so lock (fail closed)
+    // Err means the clock went backwards, so lock to be safe
     match now.duration_since(last_activity) {
         Ok(idle) => idle >= limit,
         Err(_) => true,
     }
 }
 
-// true = it just locked, so the caller tells the frontend
+// true = it just locked, the caller tells the frontend
 pub fn lock_if_idle(state: &Mutex<AppState>) -> bool {
     let mut app_state = match state.lock() {
         Ok(guard) => guard,
@@ -41,7 +40,7 @@ pub fn lock_if_idle(state: &Mutex<AppState>) -> bool {
         None => return false,
     };
 
-    // Fail closed: settings that can't be read lock the vault instead of keeping it open
+    // Settings that can't be read lock the vault (fail closed)
     let should_lock = match read_settings(&vault.connection, &vault.vault_key) {
         Ok(settings) => is_idle_too_long(
             vault.last_activity,
@@ -56,18 +55,15 @@ pub fn lock_if_idle(state: &Mutex<AppState>) -> bool {
     should_lock
 }
 
-// Called once from setup; the thread lives as long as the app
+// Started once from setup, runs as long as the app
 pub fn start_idle_watch(app: AppHandle) {
-    // move: the thread gets its own AppHandle, it can't borrow from setup
     thread::spawn(move || {
         loop {
             thread::sleep(CHECK_EVERY);
             let state = app.state::<Mutex<AppState>>();
             if lock_if_idle(&state) {
-                // Like the Lock button; a background thread has nobody to report to
                 let _ = clipboard::clear(&app);
-                // The key is already gone; the event only brings up the lock screen.
-                // If it fails, the next command answers "Vault is locked".
+                // The key is already gone, the event just shows the lock screen
                 let _ = app.emit("vault-locked", ());
             }
         }
@@ -91,8 +87,7 @@ mod tests {
         Duration::from_secs(count * 60)
     }
 
-    // An unlocked state whose last activity was `idle_for` ago, without Tauri.
-    // Without the settings table, read_settings fails (the "damaged" case).
+    // Unlocked, last activity idle_for ago. Without the settings table it counts as damaged
     fn unlocked_state(idle_for: Duration, with_settings_table: bool) -> Mutex<AppState> {
         let connection = Connection::open_in_memory().unwrap();
         if with_settings_table {
@@ -137,7 +132,7 @@ mod tests {
         ));
     }
 
-    // Someone sets the clock back to keep the vault open: it locks instead (B5-1)
+    // Setting the clock back to keep it open locks it instead (B5-1)
     #[test]
     fn a_clock_set_back_locks() {
         let last_activity = SystemTime::now();
@@ -148,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_recent_activity_keeps_the_vault_open() {
-        // No settings row: the default 5 minutes
+        // No settings row, so the default 5 minutes
         let state = unlocked_state(minutes(4), true);
 
         assert!(!lock_if_idle(&state));

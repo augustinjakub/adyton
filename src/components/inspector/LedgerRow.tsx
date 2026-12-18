@@ -5,8 +5,7 @@ type LedgerRowProps = {
   children: ReactNode;
 };
 
-// One row of the two-column ledger. View and edit mode both use it,
-// so labels and values sit in the same place in both
+// Shared by view and edit mode, so labels and values stay in place
 function LedgerRow({ label, children }: LedgerRowProps) {
   return (
     <div className="group grid grid-cols-[104px_1fr] gap-4 border-b border-border-inner py-3.5">

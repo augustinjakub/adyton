@@ -50,7 +50,7 @@ function getInitialFields(detail: VaultItemDetail | null): FormFields {
   };
 }
 
-// Edit and New share this form same header and rows
+// Edit and New share this form
 function ItemForm({
   detail,
   withNewPassword,
@@ -59,14 +59,12 @@ function ItemForm({
   onSelectItem,
 }: ItemFormProps) {
   const [fields, setFields] = useState(() => getInitialFields(detail));
-  // The plaintext password lives only here, and only while the form is open
+  // The password only lives here, while the form is open
   const [password, setPassword] = useState("");
-  // Edit: Save waits for the real password, or it would save "" over it.
-  // A new item has nothing to load
+  // Save waits for the real password, or it would save "" over it
   const [isPasswordLoaded, setIsPasswordLoaded] = useState(detail === null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Edit: fill the password field once, when the form opens
   useEffect(() => {
     if (detail === null) return;
 
@@ -74,10 +72,10 @@ function ItemForm({
     async function loadPassword(id: string) {
       let next: string;
       if (withNewPassword) {
-        // "Generate new": the old password is never decrypted for the webview
+        // "Generate new" never decrypts the old password
         next = await generatePassword(4);
       } else {
-        // Edit: decrypt this one password, because the user pressed Edit
+        // Decrypt only this password, because the user pressed Edit
         next = await revealItemPassword(id);
       }
       if (!ignore) {
@@ -97,11 +95,10 @@ function ItemForm({
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    // Enter in a field submits too, even while Save is disabled
+    // Enter submits even while Save is disabled
     if (!canSave) return;
 
-    // Allow-list: every field named. The password is never trimmed,
-    // a space can be part of it
+    // Allow-list. The password is never trimmed, a space can be part of it
     const input: VaultItemInput = {
       title: fields.title.trim(),
       username: fields.username.trim(),
@@ -125,9 +122,8 @@ function ItemForm({
     }
   }
 
-  // maxLength: the same limits as Rust (commands/items.rs), which is the real rule.
-  // Grid: the buttons come last in the DOM (Tab: title → fields → buttons)
-  // but sit in the header's row, in the second column
+  // maxLength matches Rust, which is the real rule.
+  // Buttons come last in the DOM for Tab order, the grid puts them in the header row
   return (
     <form
       onSubmit={handleSubmit}
@@ -142,7 +138,7 @@ function ItemForm({
           />
         }
         title={
-          // pt-px: WebKit draws input text 0.5px higher than the view's <h1>
+          // pt-px, WebKit draws input text 0.5px higher than the <h1>
           <input
             type="text"
             aria-label="Title"
@@ -157,7 +153,7 @@ function ItemForm({
         subtitle={isNew ? "New login" : "Login"}
       />
       <div className="col-span-2">
-        {/* The reused/weak line stays while editing, so the rows don't jump */}
+        {/* Stays while editing, so the rows don't jump */}
         {detail !== null && (
           <InspectorCallout detail={detail} onSelectItem={onSelectItem} />
         )}
@@ -194,7 +190,7 @@ function ItemForm({
             />
           </LedgerRow>
           <LedgerRow label="Notes">
-            {/* As many rows as the note has lines, so it's as tall as in view mode */}
+            {/* As tall as the note, like in view mode */}
             <textarea
               rows={fields.notes.split("\n").length}
               aria-label="Notes"
@@ -207,7 +203,7 @@ function ItemForm({
           </LedgerRow>
         </div>
       </div>
-      {/* mb-6 like the header, so both centre on the same line */}
+      {/* mb-6 like the header, so both center on the same line */}
       <div className="col-start-2 row-start-1 mb-6 flex items-center gap-1.5 self-center">
         <FormActions
           isNew={isNew}

@@ -75,7 +75,7 @@ function SettingsDialog({
           </button>
         </header>
 
-        {/* Scrolls in a short window (min 500px), the header stays */}
+        {/* Scrolls in a short window, the header stays */}
         <div className="divide-y divide-border-inner overflow-y-auto px-5">
           <section className="py-3">
             <SettingChoice

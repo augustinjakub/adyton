@@ -1,7 +1,5 @@
-// Sync: connect this vault to a server, sync, resolve a conflict, disconnect.
-// Network calls never run while the Mutex is held, so a slow server can't
-// block the other commands (or the idle lock). Each helper below takes the
-// lock for one short step and releases it when it returns.
+// The lock is never held during a network call, so a slow server can't freeze the app.
+// Each helper takes the lock for one short step
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +13,6 @@ use crate::sync_state::{self, SyncState};
 use crate::types::SyncSettings;
 use crate::vault_file;
 
-// What sync_now and resolve_sync_conflict report to the UI
 const UPLOADED: &str = "uploaded";
 const DOWNLOADED: &str = "downloaded";
 const UP_TO_DATE: &str = "upToDate";
@@ -25,40 +22,38 @@ const LOCKED: &str = "Vault is locked";
 const UNAVAILABLE: &str = "App state is unavailable";
 const REPLACE_FAILED: &str = "Could not replace the vault file";
 
-// A bundle ready to upload: its version, and the hash of exactly the file bytes inside it
+// A bundle ready to upload, with the hash of exactly the file inside it
 struct SealedVault {
     version: u64,
     bundle: Vec<u8>,
     file_hash: [u8; 32],
 }
 
-// Returns the new sync code: Settings shows it so other devices can join
+// Returns the sync code for Settings
 #[tauri::command(async)]
 pub fn connect_sync(state: State<Mutex<AppState>>, server_url: String) -> Result<String, String> {
     let server_url = server_url.trim().to_string();
     sync_client::check_server_url(&server_url)?;
-    // A second connect would replace the code the other devices use
     if is_connected(&state)? {
         return Err("This vault is already connected to a server".to_string());
     }
 
     let sealed = seal_with_lock(&state, 1)?;
-    // Only carries the server and the code: upload saves the real state,
-    // and only after the server stored version 1
+    // Only server and code, upload saves the real state after the server stored version 1
     let new_connection = SyncState {
         server_url,
         sync_code: sync_state::new_sync_code()?,
         last_version: 0,
         last_file_hash: [0u8; 32],
     };
-    // A brand-new code has nothing on the server, so a conflict means something is wrong
+    // A new code has nothing on the server, so a conflict means something is wrong
     if upload(&state, &new_connection, &sealed)? == CONFLICT {
         return Err("The server refused the first upload".to_string());
     }
     Ok(new_connection.sync_code.clone())
 }
 
-// None = this device isn't connected
+// None = not connected
 #[tauri::command]
 pub fn get_sync_settings(state: State<Mutex<AppState>>) -> Result<Option<SyncSettings>, String> {
     let app_state = match state.lock() {
@@ -72,14 +67,14 @@ pub fn get_sync_settings(state: State<Mutex<AppState>>) -> Result<Option<SyncSet
         Some(saved) => saved,
         None => return Ok(None),
     };
-    // clone(): SyncState wipes itself on drop, so its fields can't be moved out
+    // clone() because SyncState wipes itself on drop
     Ok(Some(SyncSettings {
         server_url: saved.server_url.clone(),
         sync_code: saved.sync_code.clone(),
     }))
 }
 
-// Forgets the server on this device. The server keeps its encrypted copy.
+// The server keeps its encrypted copy
 #[tauri::command]
 pub fn disconnect_sync(state: State<Mutex<AppState>>) -> Result<(), String> {
     let app_state = match state.lock() {
@@ -91,25 +86,25 @@ pub fn disconnect_sync(state: State<Mutex<AppState>>) -> Result<(), String> {
     sync_state::delete_sync_state(&sync_state::sync_state_path(&app_state.vault_path))
 }
 
-// The Sync button: upload, download, nothing to do, or "conflict" (the UI then asks)
+// The Sync button. Upload, download, nothing, or conflict (then the UI asks)
 #[tauri::command(async)]
 pub fn sync_now(state: State<Mutex<AppState>>) -> Result<String, String> {
     let saved = read_saved_state(&state)?;
     let sealed = seal_with_lock(&state, saved.last_version + 1)?;
 
-    // Changed on this device since the last sync: upload it
+    // Changed here since the last sync, so upload
     if sealed.file_hash != saved.last_file_hash {
         return upload(&state, &saved, &sealed);
     }
-    // Unchanged here: take the server's copy if it's newer
+    // Unchanged here, so take the server's copy if it's newer
     match sync_client::download(&saved.server_url, &saved.sync_code)? {
         Some(bundle) => apply_download(&state, &saved, &bundle, false),
-        // The server lost its copy (e.g. it was reset): put this one back
+        // The server lost its copy, so put ours back
         None => upload(&state, &saved, &sealed),
     }
 }
 
-// After "conflict": keep = "thisDevice" (upload ours) or "server" (download theirs)
+// After a conflict the user keeps this device's copy or the server's
 #[tauri::command(async)]
 pub fn resolve_sync_conflict(
     state: State<Mutex<AppState>>,
@@ -121,14 +116,14 @@ pub fn resolve_sync_conflict(
     let saved = read_saved_state(&state)?;
     let bundle = match sync_client::download(&saved.server_url, &saved.sync_code)? {
         Some(bundle) => bundle,
-        // Only if the server was wiped since "conflict": the next Sync uploads again
+        // Only if the server was wiped since the conflict, the next sync uploads again
         None => return Err("The server has no copy any more. Press Sync again".to_string()),
     };
 
     if keep == "server" {
         return apply_download(&state, &saved, &bundle, true);
     }
-    // This device: right after the newest version either side has seen
+    // Right after the newest version either side has seen
     let server_version = checked_version(&state, &bundle)?;
     let next_version = server_version.max(saved.last_version) + 1;
     let sealed = seal_with_lock(&state, next_version)?;
@@ -173,7 +168,6 @@ fn seal_with_lock(state: &Mutex<AppState>, version: u64) -> Result<SealedVault, 
     seal_current_vault(vault, &app_state.vault_path, version)
 }
 
-// The version inside a downloaded bundle, checked by its GCM tag
 fn checked_version(state: &Mutex<AppState>, bundle: &[u8]) -> Result<u64, String> {
     let app_state = match state.lock() {
         Ok(guard) => guard,
@@ -184,7 +178,7 @@ fn checked_version(state: &Mutex<AppState>, bundle: &[u8]) -> Result<u64, String
     Ok(opened.header.version)
 }
 
-// The network part runs without the lock; only the save takes it
+// Network without the lock, only the save takes it
 fn upload(
     state: &Mutex<AppState>,
     saved: &SyncState,
@@ -208,7 +202,7 @@ fn upload(
     Ok(UPLOADED.to_string())
 }
 
-// keep_server = the user chose the server's copy, so local changes may be dropped
+// keep_server = the user chose the server's copy, so local changes may be lost
 fn apply_download(
     state: &Mutex<AppState>,
     saved: &SyncState,
@@ -220,11 +214,11 @@ fn apply_download(
         Err(_) => return Err(UNAVAILABLE.to_string()),
     };
     let vault = unlocked_vault(&app_state)?;
-    // The GCM tag checks the version, the header and the file together
+    // The GCM tag checks the version, the header and the file
     let opened = sync_bundle::open_bundle(&vault.vault_key, bundle)?;
     let version = opened.header.version;
 
-    // Never back to an older vault than this device has seen (a rollback by the server)
+    // Never go back to an older vault (a rollback by the server)
     if version < saved.last_version {
         return Err(
             "The server sent an older vault than this device already had. Nothing was changed."
@@ -235,7 +229,7 @@ fn apply_download(
         if version == saved.last_version {
             return Ok(UP_TO_DATE.to_string());
         }
-        // Edited here while the download ran: both sides changed after all
+        // Edited here during the download, so both sides changed
         if file_hash(&app_state.vault_path)? != saved.last_file_hash {
             return Ok(CONFLICT.to_string());
         }
@@ -247,7 +241,6 @@ fn apply_download(
     Ok(DOWNLOADED.to_string())
 }
 
-// Remembers what this device and the server now have in common
 fn save_synced(
     app_state: &AppState,
     saved: &SyncState,
@@ -265,22 +258,21 @@ fn save_synced(
     sync_state::write_sync_state(&state_path, &vault.vault_key, &updated)
 }
 
-// Makes a downloaded file this device's vault.db. Same vault, so the Vault Key stays.
+// Same vault, so the Vault Key stays
 fn replace_vault_file(app_state: &mut AppState, new_file: &[u8]) -> Result<(), String> {
     let vault_path = app_state.vault_path.clone();
     let temp_path = write_checked_temp(&vault_path, new_file)?;
 
-    // Closed first: Windows can't replace a file that is still open
+    // Closed first, Windows can't replace an open file
     let old_vault = match app_state.unlocked.take() {
         Some(vault) => vault,
         None => return Err(LOCKED.to_string()),
     };
     drop(old_vault.connection);
-    // rename is all or nothing: there's always the whole old or the whole new file
+    // rename is all or nothing, so there's always a whole file
     let renamed = fs::rename(&temp_path, &vault_path);
 
-    // Reopened either way: the new file, or the old one if the rename failed.
-    // If even that fails, the vault stays locked and the key is wiped (fail closed).
+    // Reopened either way. If that fails, the vault stays locked (fail closed)
     let connection = vault_file::open_vault_file(&vault_path)?;
     app_state.unlocked = Some(UnlockedVault {
         vault_key: old_vault.vault_key,
@@ -294,11 +286,9 @@ fn replace_vault_file(app_state: &mut AppState, new_file: &[u8]) -> Result<(), S
     }
 }
 
-// Writes a downloaded vault next to vault.db and checks it really is a vault,
-// before the real file is touched. Returns the temp file's path.
+// Writes the download to a temp file and checks it's a real vault before touching vault.db
 pub fn write_checked_temp(vault_path: &Path, new_file: &[u8]) -> Result<PathBuf, String> {
     let temp_path = vault_path.with_file_name("vault.db.download");
-    // On a new device the app data folder doesn't exist yet
     let folder = match vault_path.parent() {
         Some(folder) => folder,
         None => return Err(REPLACE_FAILED.to_string()),
@@ -320,7 +310,7 @@ pub fn write_checked_temp(vault_path: &Path, new_file: &[u8]) -> Result<PathBuf,
     Ok(temp_path)
 }
 
-// Called with the lock held, so no command is writing to vault.db while it's read
+// Called with the lock held, so nothing writes to vault.db while it's read
 fn seal_current_vault(
     vault: &UnlockedVault,
     vault_path: &Path,
@@ -330,7 +320,7 @@ fn seal_current_vault(
         Ok(bytes) => bytes,
         Err(_) => return Err("Could not read the vault file".to_string()),
     };
-    // The salt and Master Slot go in the readable header: a new device unlocks with them
+    // Salt and Master Slot go in the readable header for a new device
     let header = vault_file::read_header(&vault.connection)?;
     let bundle_header = BundleHeader {
         version,
@@ -363,8 +353,7 @@ mod tests {
 
     const VAULT_KEY: [u8; 32] = [5u8; 32];
 
-    // A real vault file in a fresh temp folder, unlocked with VAULT_KEY.
-    // The salt tells two test vaults apart.
+    // A real vault file in a temp folder. The salt tells two test vaults apart
     fn test_vault(salt: [u8; 16]) -> (UnlockedVault, PathBuf) {
         let mut name = [0u8; 8];
         crypto::fill_random(&mut name).unwrap();
@@ -393,7 +382,7 @@ mod tests {
         (vault, path)
     }
 
-    // A device whose vault (told apart by its salt) last synced at `last_version`
+    // A device that last synced at last_version
     fn this_device(salt: [u8; 16], last_version: u64) -> (Mutex<AppState>, SyncState, PathBuf) {
         let (vault, path) = test_vault(salt);
         let saved = SyncState {
@@ -411,7 +400,7 @@ mod tests {
         (Mutex::new(app_state), saved, path)
     }
 
-    // The server's copy: vault B (another salt), sealed as `version`
+    // The server's copy, vault B (another salt)
     fn server_bundle(version: u64) -> Vec<u8> {
         let (vault, path) = test_vault([9u8; 16]);
         let sealed = seal_current_vault(&vault, &path, version).unwrap();
@@ -502,7 +491,7 @@ mod tests {
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 
-    // Talks to a real server, so it only runs on request:
+    // Needs a real server, so it only runs on request:
     // cd server && cargo run --release, then in src-tauri: cargo test -- --ignored
     #[test]
     #[ignore]
@@ -513,7 +502,7 @@ mod tests {
         saved_a.sync_code = code.clone();
         saved_b.sync_code = code;
 
-        // A uploads version 1, B downloads it and now has A's vault
+        // A uploads version 1, B downloads it
         let from_a = seal_with_lock(&device_a, 1).unwrap();
         assert_eq!(upload(&device_a, &saved_a, &from_a).unwrap(), UPLOADED);
         let bundle = sync_client::download(&saved_b.server_url, &saved_b.sync_code)
@@ -525,7 +514,7 @@ mod tests {
         );
         assert_eq!(current_salt(&device_b), [1u8; 16]);
 
-        // Both upload version 2: the second one is a conflict
+        // Both upload version 2, the second is a conflict
         let from_b = seal_with_lock(&device_b, 2).unwrap();
         assert_eq!(upload(&device_b, &saved_b, &from_b).unwrap(), UPLOADED);
         let from_a = seal_with_lock(&device_a, 2).unwrap();

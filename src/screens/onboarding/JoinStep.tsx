@@ -8,7 +8,7 @@ type JoinStepProps = {
 };
 
 function JoinStep({ onBack, onJoined }: JoinStepProps) {
-  // The password and code live only here and go straight to vaultService
+  // The password and code only live in this component
   const [serverUrl, setServerUrl] = useState("");
   const [syncCode, setSyncCode] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +33,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
         setError("Wrong master password");
       }
     } catch (rustError) {
-      // Rust's messages are written for the user (address rule, unknown code, offline)
+      // Rust's error messages are written for the user
       setError(String(rustError));
     } finally {
       setIsJoining(false);
@@ -84,7 +84,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
               className="field py-2 font-mono"
             />
           </label>
-          {/* Always there, so the layout doesn't jump when a message appears */}
+          {/* Always there, so the layout doesn't jump */}
           <p role="alert" className="min-h-4 text-micro text-signal-danger">
             {error}
           </p>

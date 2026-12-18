@@ -14,8 +14,7 @@ type UnlockStepProps = {
 };
 
 function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
-  // The password lives only here and goes straight to vaultService.
-  // App never sees it, and it's dropped when this screen unmounts.
+  // The password only lives in this component and is gone when it unmounts
   const [password, setPassword] = useState("");
   const [isRevealed, setIsRevealed] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
@@ -82,7 +81,7 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
           {isRevealed ? <EyeSlashIcon size={15} /> : <EyeIcon size={15} />}
         </button>
 
-        {/* Like the macOS login: the arrow submits, Enter does the same */}
+        {/* Like the macOS login, the arrow submits */}
         <button
           type="submit"
           disabled={!canSubmit}

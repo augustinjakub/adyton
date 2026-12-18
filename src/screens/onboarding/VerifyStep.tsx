@@ -53,7 +53,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
         setError("Some words don't match. Check your recovery phrase.");
       }
     } catch {
-      // Rust writes the vault file here, and that can fail
+      // Rust writes the vault file here, which can fail
       setError("Couldn't create the vault. Try again.");
     } finally {
       setIsChecking(false);
@@ -74,7 +74,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
       <form onSubmit={handleSubmit} className="mt-6">
         <ol className="grid grid-cols-3 gap-x-4 gap-y-2">
           {words.map((word, index) => {
-            // -1 = a word the user already sees; 0, 1, 2 = one of the 3 to type
+            // -1 = a shown word, 0 to 2 = one of the 3 to type
             const answerIndex = positions.indexOf(index);
 
             return (

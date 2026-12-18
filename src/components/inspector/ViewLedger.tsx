@@ -16,11 +16,10 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-// Empty fields keep their row, so nothing appears when the user presses Edit
+// Empty fields keep their row, so nothing jumps on Edit
 const NONE = <p className="leading-6 text-ink-muted">None</p>;
 
-// The read-only rows of view mode. Every single-line value is one 24px line
-// (leading-6), the same height as the inputs in edit mode
+// Every value is one 24px line, the same height as the inputs in edit mode
 function ViewLedger({ detail }: ViewLedgerProps) {
   return (
     <>
@@ -35,7 +34,7 @@ function ViewLedger({ detail }: ViewLedgerProps) {
           )}
         </LedgerRow>
         <LedgerRow label="Password">
-          {/* key: a new item gets a fresh row, so it always starts hidden */}
+          {/* key, so a new item always starts hidden */}
           <PasswordRow
             key={detail.id}
             itemId={detail.id}

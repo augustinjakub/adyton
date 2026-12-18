@@ -1,17 +1,17 @@
-// The vault file: one SQLite file with the header (everything needed to
-// unlock, nothing secret) and the items table (one encrypted record per row).
+// The vault file. One SQLite file with the header (needed to unlock, nothing secret)
+// and the items (one encrypted record per row)
 use rusqlite::{Connection, OpenFlags, params};
 use std::fs;
 use std::path::Path;
 
 use crate::crypto::Encrypted;
 
-// v1 = the Argon2id constants in crypto.rs. Stronger settings later = v2.
+// v1 = the Argon2id settings in crypto.rs, stronger ones later would be v2
 const KDF_VERSION: u32 = 1;
 
 const DAMAGED: &str = "The vault file is damaged";
 
-// CHECK (id = 1): the table can only ever hold one header row
+// CHECK (id = 1) allows only one header row
 const CREATE_TABLE: &str = "CREATE TABLE vault_meta (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     kdf_version INTEGER NOT NULL,
@@ -22,15 +22,15 @@ const CREATE_TABLE: &str = "CREATE TABLE vault_meta (
     recovery_ciphertext BLOB NOT NULL
 )";
 
-// Only the id is readable: title, password, timestamps… are all in the ciphertext.
-// NOT NULL on the id too: SQLite would otherwise accept a NULL primary key.
+// Only the id is readable, everything else is in the ciphertext.
+// NOT NULL because SQLite would otherwise allow a NULL primary key
 pub const CREATE_ITEMS_TABLE: &str = "CREATE TABLE items (
     id TEXT PRIMARY KEY NOT NULL,
     nonce BLOB NOT NULL,
     ciphertext BLOB NOT NULL
 )";
 
-// One row, encrypted like a record (settings.rs). No row = the default settings.
+// One encrypted row (settings.rs). No row = default settings
 pub const CREATE_SETTINGS_TABLE: &str = "CREATE TABLE settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     nonce BLOB NOT NULL,
@@ -43,7 +43,7 @@ pub struct VaultHeader {
     pub recovery_slot: Encrypted,
 }
 
-// The row as SQLite gives it back, before the lengths are checked
+// The raw row, before the lengths are checked
 struct StoredHeader {
     kdf_version: u32,
     salt: Vec<u8>,
@@ -53,22 +53,22 @@ struct StoredHeader {
     recovery_ciphertext: Vec<u8>,
 }
 
-// SQLite only marks a deleted row's space as free; with this on it overwrites it with zeros.
-// The setting belongs to the connection, not the file, so every open sets it again.
+// Overwrite deleted data with zeros instead of only marking it free.
+// It's a connection setting, so every open sets it again
 fn turn_on_secure_delete(connection: &Connection) -> rusqlite::Result<()> {
     connection.execute_batch("PRAGMA secure_delete = ON")
 }
 
-// Returns rusqlite's own error type, so ? works on every line
+// Returns rusqlite's error type so ? works on every line
 fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlite::Result<()> {
     turn_on_secure_delete(connection)?;
-    // All or nothing: if a line fails, the dropped transaction is rolled back
+    // All or nothing, a failed line rolls everything back
     let transaction = connection.transaction()?;
-    // Fails if the table exists, so an existing vault is never overwritten
+    // Fails if the table exists, so a vault is never overwritten
     transaction.execute(CREATE_TABLE, [])?;
     transaction.execute(CREATE_ITEMS_TABLE, [])?;
     transaction.execute(CREATE_SETTINGS_TABLE, [])?;
-    // ?1…?6 are placeholders: values are never pasted into the SQL text
+    // Placeholders, values never go into the SQL text (no SQL injection)
     transaction.execute(
         "INSERT INTO vault_meta (id, kdf_version, salt, master_nonce, master_ciphertext,
             recovery_nonce, recovery_ciphertext) VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)",
@@ -84,8 +84,8 @@ fn write_new_vault(connection: &mut Connection, header: &VaultHeader) -> rusqlit
     transaction.commit()
 }
 
-// New vault on disk: folder, file, all three tables. Never over an existing file.
-// Returns the open connection: the new vault starts unlocked.
+// Creates the folder, the file and the tables, never over an existing file.
+// Returns the open connection because a new vault starts unlocked
 pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection, String> {
     if path.exists() {
         return Err("A vault already exists".to_string());
@@ -108,8 +108,8 @@ pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection
     match write_new_vault(&mut connection, header) {
         Ok(()) => Ok(connection),
         Err(_) => {
-            // No file was there a moment ago, so this one is ours. An empty file
-            // would look like a damaged vault, so remove it (closed first, for Windows).
+            // The file is ours and empty, it would look damaged, so remove it.
+            // Closed first because Windows can't delete an open file
             drop(connection);
             let _ = fs::remove_file(path);
             Err("Could not create the vault file".to_string())
@@ -117,8 +117,7 @@ pub fn create_vault_file(path: &Path, header: &VaultHeader) -> Result<Connection
     }
 }
 
-// Unlock only opens: without the CREATE flag a missing file is an error,
-// not a new empty file that would then look like a damaged vault
+// No CREATE flag, so a missing file is an error instead of a new empty file
 pub fn open_vault_file(path: &Path) -> Result<Connection, String> {
     let connection = match Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE) {
         Ok(connection) => connection,
@@ -140,7 +139,7 @@ pub fn read_header(connection: &Connection) -> Result<VaultHeader, String> {
         return Err("This vault file has an unsupported version".to_string());
     }
 
-    // try_into fails on a wrong length, so a damaged file can't cause a panic
+    // try_into fails on a wrong length, so a damaged file can't panic
     let salt: [u8; 16] = match stored.salt.try_into() {
         Ok(salt) => salt,
         Err(_) => return Err(DAMAGED.to_string()),
@@ -167,9 +166,8 @@ pub fn read_header(connection: &Connection) -> Result<VaultHeader, String> {
     })
 }
 
-// Password change and recovery: a new salt and a new Master Slot for the same
-// Vault Key. The Recovery Slot and the items aren't touched. One statement is
-// all or nothing in SQLite, so no transaction is needed.
+// New salt and Master Slot for the same Vault Key (password change and recovery).
+// One statement is all or nothing, so no transaction needed
 pub fn replace_master_slot(
     connection: &Connection,
     salt: &[u8; 16],
@@ -182,7 +180,7 @@ pub fn replace_master_slot(
     );
     match result {
         Ok(1) => Ok(()),
-        // 0 rows = no header: the password did NOT change, so it must not look like success
+        // 0 rows means nothing changed, so it must not look like success
         Ok(_) => Err(DAMAGED.to_string()),
         Err(_) => Err("Could not save the new password".to_string()),
     }
@@ -211,8 +209,7 @@ mod tests {
     use super::*;
     use crate::{crypto, slots};
 
-    // Not real slots: the file only stores bytes, slots.rs tests the crypto.
-    // 48 bytes = a 32-byte key + the 16-byte tag, like a real slot.
+    // Fake slots, the file only stores bytes (slots.rs tests the crypto)
     fn sample_header() -> VaultHeader {
         VaultHeader {
             salt: [1u8; 16],
@@ -233,7 +230,7 @@ mod tests {
         connection
     }
 
-    // A fresh folder in the OS temp dir, so the test also creates the folder
+    // A fresh temp folder, so the test also creates the folder
     fn temp_vault_path() -> std::path::PathBuf {
         let mut name = [0u8; 8];
         crypto::fill_random(&mut name).unwrap();
@@ -308,7 +305,7 @@ mod tests {
             )
             .unwrap();
         drop(connection);
-        // First prove the test can see the bytes at all
+        // First prove the test can see the bytes
         let before = fs::read(&path).unwrap();
         assert!(before.windows(300).any(|window| window == marker));
 
@@ -393,7 +390,7 @@ mod tests {
             .execute("UPDATE vault_meta SET kdf_version = 2", [])
             .unwrap();
 
-        // .err(): unwrap_err() would need VaultHeader to be printable (Debug)
+        // unwrap_err() would need VaultHeader to be Debug
         let error = read_header(&connection).err();
 
         assert_eq!(
@@ -416,7 +413,7 @@ mod tests {
 
     #[test]
     fn replace_master_slot_changes_the_password_and_keeps_the_recovery_slot() {
-        // Random keys stand in for the Master Keys: Argon2id isn't what's tested here
+        // Random keys instead of Argon2id, which isn't tested here
         let vault_key = crypto::generate_key().unwrap();
         let old_master_key = crypto::generate_key().unwrap();
         let new_master_key = crypto::generate_key().unwrap();
@@ -476,7 +473,7 @@ mod tests {
             ciphertext: vec![7u8; 48],
         };
         drop(create_vault_file(&path, &sample_header()).unwrap());
-        // First prove the test can see the old bytes at all
+        // First prove the test can see the old bytes
         let before = fs::read(&path).unwrap();
         assert!(before.windows(48).any(|window| window == old_slot));
 

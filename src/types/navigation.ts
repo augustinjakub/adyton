@@ -4,8 +4,7 @@ export type VaultSortBy = "title" | "updated";
 
 export type AppPhase = "loading" | "no-vault" | "locked" | "unlocked";
 
-// What the inspector shows. One state instead of an id plus flags, so
-// "editing one item while creating another" can't happen
+// One state instead of an id plus flags, so editing and creating can't happen at once
 export type VaultSelection =
   | { mode: "none" }
   | { mode: "view"; id: string }

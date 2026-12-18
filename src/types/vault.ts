@@ -1,6 +1,4 @@
-// The data that crosses vaultService (the Tauri IPC). Each type here
-// becomes a Rust struct; nothing in this file may hold a stored secret except
-// VaultItemInput, which the user just typed
+// Everything that crosses IPC (matches types.rs). Only VaultItemInput holds a secret, the one just typed
 
 export type VaultStatus = {
   exists: boolean;
@@ -50,14 +48,12 @@ export type VaultItemInput = {
   isFavorite: boolean;
 };
 
-// Settings' sync section (Rust: SyncSettings). The code is shown so other
-// devices can join; null from getSyncSettings = not connected.
+// The code is shown so other devices can join
 export type SyncSettings = {
   serverUrl: string;
   syncCode: string;
 };
 
-// What one sync did (Rust: commands::sync). "conflict" = both sides changed;
-// the user then picks which copy to keep.
+// "conflict" = both sides changed, the user picks a copy
 export type SyncResult = "uploaded" | "downloaded" | "upToDate" | "conflict";
 export type SyncKeep = "thisDevice" | "server";

@@ -1,5 +1,4 @@
-// The vault's items: one encrypted record per row of the items table.
-// Each record is encrypted on its own with the Vault Key, with its id as AAD.
+// Vault items, each row encrypted on its own with the Vault Key and its id as AAD
 use rusqlite::{Connection, Row, params};
 use serde::{Deserialize, Serialize};
 use uuid::Builder;
@@ -12,12 +11,10 @@ const READ_FAILED: &str = "Could not read the vault";
 const SAVE_FAILED: &str = "Could not save the item";
 pub const NOT_FOUND: &str = "Item not found";
 
-// Records are padded to a multiple of this, so the file shows only a size class
 const PADDING_BLOCK: usize = 256;
 
-// One item after decryption. It never crosses IPC as it is: the commands
-// copy only the allowed fields into the types in types.rs.
-// ZeroizeOnDrop: every field is wiped when the item is dropped, fields added later too
+// A decrypted item. Never sent over IPC as it is, only allowed fields are copied out.
+// ZeroizeOnDrop wipes every field on drop
 #[derive(Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct StoredItem {
     pub title: String,
@@ -26,12 +23,12 @@ pub struct StoredItem {
     pub website: String,
     pub notes: String,
     pub is_favorite: bool,
-    pub created_at: i64, // milliseconds since 1970, like JS Date.now()
+    pub created_at: i64, // ms since 1970, like JS Date.now()
     pub updated_at: i64,
     pub deleted_at: Option<i64>, // None = not in Trash
 }
 
-// The row as SQLite gives it back, before the nonce length is checked
+// The raw row, before the nonce length is checked
 struct StoredRow {
     id: String,
     nonce: Vec<u8>,
@@ -43,8 +40,7 @@ pub fn insert_item(
     key: &[u8; 32],
     item: &StoredItem,
 ) -> Result<String, String> {
-    // A random (v4) UUID from our own RNG function: uuid's new_v4() would panic if
-    // the OS generator failed. from_random_bytes sets the version and variant bits.
+    // Random UUID from our own RNG call, because new_v4() would panic if the RNG failed
     let mut random_bytes = [0u8; 16];
     crypto::fill_random(&mut random_bytes)?;
     let id = Builder::from_random_bytes(random_bytes)
@@ -62,7 +58,7 @@ pub fn insert_item(
     }
 }
 
-// Ok(None) = no item with this id
+// Ok(None) = no such item
 pub fn read_item(
     connection: &Connection,
     key: &[u8; 32],
@@ -78,7 +74,6 @@ pub fn read_item(
     Ok(Some(item))
 }
 
-// Every item with its id, for the list
 pub fn read_all_items(
     connection: &Connection,
     key: &[u8; 32],
@@ -102,13 +97,13 @@ pub fn update_item(
     id: &str,
     item: &StoredItem,
 ) -> Result<(), String> {
-    // A fresh nonce on every write: encrypt() always picks a new one
+    // encrypt() picks a fresh nonce on every write
     let encrypted = encrypt_item(key, id, item)?;
     let result = connection.execute(
         "UPDATE items SET nonce = ?1, ciphertext = ?2 WHERE id = ?3",
         params![encrypted.nonce, encrypted.ciphertext, id],
     );
-    // execute returns how many rows changed: 0 = no item with this id
+    // 0 rows changed = no such item
     match result {
         Ok(0) => Err(NOT_FOUND.to_string()),
         Ok(_) => Ok(()),
@@ -116,7 +111,6 @@ pub fn update_item(
     }
 }
 
-// Permanent: the row is gone. No key needed, nothing is decrypted.
 pub fn delete_item(connection: &Connection, id: &str) -> Result<(), String> {
     let result = connection.execute("DELETE FROM items WHERE id = ?1", params![id]);
     match result {
@@ -127,22 +121,21 @@ pub fn delete_item(connection: &Connection, id: &str) -> Result<(), String> {
 }
 
 fn encrypt_item(key: &[u8; 32], id: &str, item: &StoredItem) -> Result<Encrypted, String> {
-    // The JSON holds the password in plain text: wrapped at once, wiped on drop
+    // The JSON holds the password in plain text, so wrap it right away
     let json = match serde_json::to_vec(item) {
         Ok(json) => Zeroizing::new(json),
         Err(_) => return Err(SAVE_FAILED.to_string()),
     };
     let padded = pad_json(&json);
-    // The id as AAD: this ciphertext only decrypts in the row with this id
+    // id as AAD, so this ciphertext only decrypts in its own row
     crypto::encrypt(key, &padded, id.as_bytes())
 }
 
-// AES-GCM hides content, not length. Spaces up to the next multiple of 256 bytes;
-// JSON allows spaces after the value, so serde_json reads it back unchanged.
-// pub: the settings are padded the same way (settings.rs).
+// Pad with spaces to a multiple of 256 bytes, so the file doesn't show the real length.
+// JSON ignores trailing spaces, so it still reads back the same
 pub fn pad_json(json: &[u8]) -> Zeroizing<Vec<u8>> {
     let padded_length = json.len().div_ceil(PADDING_BLOCK) * PADDING_BLOCK;
-    // Full capacity up front: a Vec that grows moves and leaves an unwiped copy behind
+    // Full size up front, a growing Vec would leave unwiped copies behind
     let mut padded = Zeroizing::new(Vec::with_capacity(padded_length));
     padded.extend_from_slice(json);
     padded.resize(padded_length, b' ');
@@ -155,14 +148,14 @@ fn decrypt_item(
     nonce: Vec<u8>,
     ciphertext: Vec<u8>,
 ) -> Result<StoredItem, String> {
-    // try_into fails on a wrong length, so a damaged row can't cause a panic
+    // try_into fails on a wrong length, so a damaged row can't panic
     let nonce: [u8; 12] = match nonce.try_into() {
         Ok(nonce) => nonce,
         Err(_) => return Err(DAMAGED.to_string()),
     };
     let encrypted = Encrypted { nonce, ciphertext };
 
-    // Fails if the row was changed or moved from another id (the tag doesn't match)
+    // Fails if the row was changed or copied from another id
     let json = match crypto::decrypt(key, &encrypted, id.as_bytes()) {
         Ok(json) => json,
         Err(_) => return Err(DAMAGED.to_string()),
@@ -173,7 +166,7 @@ fn decrypt_item(
     }
 }
 
-// These three return rusqlite's own error type, so ? works on every line
+// These return rusqlite's error type so ? works on every line
 fn read_row(connection: &Connection, id: &str) -> rusqlite::Result<StoredRow> {
     connection.query_row(
         "SELECT id, nonce, ciphertext FROM items WHERE id = ?1",
@@ -185,7 +178,7 @@ fn read_row(connection: &Connection, id: &str) -> rusqlite::Result<StoredRow> {
 fn read_all_rows(connection: &Connection) -> rusqlite::Result<Vec<StoredRow>> {
     let mut statement = connection.prepare("SELECT id, nonce, ciphertext FROM items")?;
     let mut rows = Vec::new();
-    // query_map calls to_stored_row once per row; each call can fail, hence row?
+    // Each row can fail on its own, so row?
     for row in statement.query_map([], to_stored_row)? {
         rows.push(row?);
     }
@@ -205,7 +198,7 @@ mod tests {
     use super::*;
     use crate::vault_file::CREATE_ITEMS_TABLE;
 
-    // Any 32 bytes work as a key here; crypto.rs tests AES-GCM itself
+    // Any 32 bytes work here, crypto.rs tests AES-GCM
     const KEY: [u8; 32] = [7u8; 32];
 
     fn empty_items_table() -> Connection {
@@ -228,7 +221,7 @@ mod tests {
         }
     }
 
-    // Is `needle` anywhere inside `haystack`? windows(n) = every run of n bytes in a row
+    // Is needle anywhere in haystack? windows(n) gives every run of n bytes
     fn contains(haystack: &[u8], needle: &[u8]) -> bool {
         haystack
             .windows(needle.len())
@@ -265,7 +258,7 @@ mod tests {
         let first_id = insert_item(&connection, &KEY, &sample_item("GitHub")).unwrap();
         let second_id = insert_item(&connection, &KEY, &sample_item("Bank")).unwrap();
 
-        // An attacker with the file copies the first row's record into the second row
+        // An attacker copies the first row's record into the second row
         let first_row = read_row(&connection, &first_id).unwrap();
         connection
             .execute(
@@ -322,12 +315,12 @@ mod tests {
         let short_row = read_row(&connection, &short_id).unwrap();
         let long_row = read_row(&connection, &long_id).unwrap();
 
-        // 256 bytes of padded JSON + the 16-byte GCM tag
+        // 256 bytes of padded JSON + the 16-byte tag
         assert_eq!(short_row.ciphertext.len(), 256 + 16);
         assert_eq!(long_row.ciphertext.len(), 256 + 16);
     }
 
-    // Records saved before padding existed (B3 Steps 1-6) must still open
+    // Records saved before padding existed must still open
     #[test]
     fn a_record_saved_without_padding_still_reads() {
         let connection = empty_items_table();
@@ -346,7 +339,7 @@ mod tests {
         assert_eq!(item.title, "GitHub");
     }
 
-    // ZeroizeOnDrop runs this same zeroize() when an item is dropped
+    // ZeroizeOnDrop runs this same zeroize() on drop
     #[test]
     fn zeroize_clears_every_field() {
         let mut item = sample_item("GitHub");

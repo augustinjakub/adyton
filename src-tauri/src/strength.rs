@@ -1,14 +1,13 @@
-// Password strength: the same score as src/utils/passwordStrength.ts, which still
-// drives the live meter while typing. Change both together.
+// Same score as passwordStrength.ts (the live meter), so change both together
 use crate::types::StrengthSummary;
 
-// Only score and label leave this file: the entropy estimate would hint at the length
+// Only score and label leave this file, the entropy would hint at the length
 pub fn evaluate_strength(password: &str) -> StrengthSummary {
     if password.is_empty() {
         return summary(1);
     }
 
-    // How many different characters an attacker would have to try per position
+    // How many characters an attacker has to try per position
     let mut pool = 0.0;
     let mut classes = 0;
     if password
@@ -37,9 +36,9 @@ pub fn evaluate_strength(password: &str) -> StrengthSummary {
         classes += 1;
     }
 
-    // Characters, not bytes: "ą" is one character but two bytes
+    // Characters, not bytes, "ą" is one character but two bytes
     let length = password.chars().count();
-    // Repeats count less: "aaaaaaaaaa" is not 10 characters of randomness
+    // Repeats count less, "aaaaaaaaaa" isn't 10 random characters
     let effective_length = f64::min(length as f64, count_unique_chars(password) as f64 * 1.4);
     let entropy_bits = (effective_length * f64::log2(pool)).round();
 
@@ -76,11 +75,11 @@ fn summary(score: u8) -> StrengthSummary {
     }
 }
 
-// Counted without a copy: a HashSet would keep the password's characters in RAM, unwiped
+// No HashSet, it would keep the password's characters in RAM unwiped
 fn count_unique_chars(password: &str) -> usize {
     let mut count = 0;
     for (index, character) in password.char_indices() {
-        // index comes from char_indices, so it is always a character boundary (no panic)
+        // index comes from char_indices, so slicing here can't panic
         let earlier = &password[..index];
         if !earlier.contains(character) {
             count += 1;
@@ -95,7 +94,7 @@ mod tests {
 
     #[test]
     fn evaluate_strength_matches_the_typescript_checker() {
-        // Expected values: the TS evaluatePasswordStrength, run with bun on 15.12.2026
+        // Expected values from the TS version, run with bun
         let cases = [
             ("", 1, "Weak"),
             ("short1!", 1, "Weak"),
@@ -113,7 +112,7 @@ mod tests {
 
         for (password, score, label) in cases {
             let result = evaluate_strength(password);
-            // The third argument is printed if the assert fails: which case broke
+            // Printed if it fails, so we see which case broke
             assert_eq!(result.score, score, "{password}");
             assert_eq!(result.label, label, "{password}");
         }

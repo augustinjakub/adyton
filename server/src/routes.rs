@@ -12,10 +12,10 @@ use crate::store;
 
 pub type Db = Arc<Mutex<Connection>>;
 
-// The app sends 32 hex characters (16 random bytes); a shorter token could be guessed
+// The app sends 32 hex characters, a shorter token could be guessed
 const MIN_TOKEN_LENGTH: usize = 32;
 
-// `GET /vault`: the latest encrypted vault for this token
+// GET /vault returns the latest encrypted vault for this token
 pub async fn download(State(db): State<Db>, headers: HeaderMap) -> Response {
     let token_hash = match token_hash(&headers) {
         Some(hash) => hash,
@@ -32,7 +32,7 @@ pub async fn download(State(db): State<Db>, headers: HeaderMap) -> Response {
     }
 }
 
-// `PUT /vault/{version}`: store a newer encrypted vault, or `409 Conflict`
+// PUT /vault/{version} stores a newer vault, or answers 409 Conflict
 pub async fn upload(
     State(db): State<Db>,
     Path(version): Path<i64>,
@@ -43,7 +43,7 @@ pub async fn upload(
         Some(hash) => hash,
         None => return StatusCode::UNAUTHORIZED.into_response(),
     };
-    // Held until the end of the function, so the version check and the write are one step
+    // Held until the end, so the version check and the write are one step
     let connection = match db.lock() {
         Ok(connection) => connection,
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -55,7 +55,7 @@ pub async fn upload(
     }
 }
 
-// SHA-256 of the bearer token, or `None` if the header is missing or wrong
+// SHA-256 of the bearer token, or None if the header is missing or wrong
 fn token_hash(headers: &HeaderMap) -> Option<[u8; 32]> {
     let value = headers.get(AUTHORIZATION)?;
     let text = value.to_str().ok()?;
@@ -63,7 +63,7 @@ fn token_hash(headers: &HeaderMap) -> Option<[u8; 32]> {
     if token.len() < MIN_TOKEN_LENGTH {
         return None;
     }
-    // Only the hash is stored: a stolen server database holds no usable token
+    // Only the hash is stored, so a stolen database has no usable token
     Some(Sha256::digest(token.as_bytes()).into())
 }
 

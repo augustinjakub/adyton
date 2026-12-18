@@ -22,22 +22,20 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        // Used only from Rust (clipboard.rs); no clipboard permission for the webview
+        // Only Rust uses it, the webview gets no clipboard permission
         .plugin(tauri_plugin_clipboard_manager::init())
-        // setup runs once the app exists: only then is the data folder known
+        // The data folder is only known once the app exists
         .setup(|app| {
             let vault_path = app.path().app_data_dir()?.join("vault.db");
 
-            // One shared state for the whole app. The Mutex lets only one
-            // command at a time read or change it, so two IPC calls can't race.
+            // One shared state, the Mutex lets only one command use it at a time
             app.manage(Mutex::new(AppState {
                 vault_path,
                 unlocked: None, // every start is locked
                 pending_setup: None,
                 pending_recovery: None,
             }));
-            // After manage(): the thread reads the state, and state() panics
-            // if nothing was managed yet
+            // Must come after manage(), state() panics before it
             idle_lock::start_idle_watch(app.handle().clone());
             Ok(())
         })

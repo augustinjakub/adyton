@@ -1,26 +1,24 @@
-// The app settings, stored inside the vault: one row, encrypted with the
-// Vault Key like a record. Unreadable without the key, and a changed row
-// fails the GCM tag, so nobody can switch the clipboard clear off in the file.
+// App settings, one encrypted row inside the vault. Nobody can switch the
+// clipboard clear off by editing the file, the GCM tag would fail
 use rusqlite::{Connection, params};
 
 use crate::crypto::{self, Encrypted};
 use crate::items;
 use crate::types::AppSettings;
 
-// The AAD: binds the ciphertext to the settings row. Item rows use their UUID,
-// so a record can't be moved in here (or the settings into an item row).
+// AAD for the settings row, so an item record can't be moved in here
 const SETTINGS_LABEL: &[u8] = b"adyton/v1/settings";
 
 const DAMAGED: &str = "The settings are damaged";
 const SAVE_FAILED: &str = "Could not save the settings";
 
-// Until the first save. A deleted row only brings these safe values back.
+// Until the first save. Deleting the row only brings these back
 const DEFAULT_SETTINGS: AppSettings = AppSettings {
     auto_lock_minutes: 5,
     clipboard_clear_seconds: 30,
 };
 
-// The only values the dialog offers. A script could send anything else.
+// The only allowed values, a script could send anything
 const AUTO_LOCK_CHOICES: [u32; 5] = [0, 1, 3, 5, 10];
 const CLIPBOARD_CLEAR_CHOICES: [u32; 4] = [15, 30, 60, 90];
 
@@ -47,7 +45,7 @@ pub fn read_settings(connection: &Connection, key: &[u8; 32]) -> Result<AppSetti
         Err(_) => return Err("Could not read the settings".to_string()),
     };
 
-    // try_into fails on a wrong length, so a damaged row can't cause a panic
+    // try_into fails on a wrong length, so a damaged row can't panic
     let nonce: [u8; 12] = match nonce.try_into() {
         Ok(nonce) => nonce,
         Err(_) => return Err(DAMAGED.to_string()),
@@ -73,12 +71,11 @@ pub fn write_settings(
         Ok(json) => json,
         Err(_) => return Err(SAVE_FAILED.to_string()),
     };
-    // Padded like the records: otherwise the length shows 1- vs 2-digit values
+    // Padded like the records, so the length doesn't show the values
     let padded = items::pad_json(&json);
-    // A fresh nonce on every save: encrypt() always picks a new one
     let encrypted = crypto::encrypt(key, &padded, SETTINGS_LABEL)?;
 
-    // OR REPLACE: the first save inserts the row, later saves replace it
+    // First save inserts, later saves replace
     let result = connection.execute(
         "INSERT OR REPLACE INTO settings (id, nonce, ciphertext) VALUES (1, ?1, ?2)",
         params![encrypted.nonce, encrypted.ciphertext],
@@ -95,7 +92,7 @@ mod tests {
     use crate::items::StoredItem;
     use crate::vault_file::{CREATE_ITEMS_TABLE, CREATE_SETTINGS_TABLE};
 
-    // Any 32 bytes work as a key here; crypto.rs tests AES-GCM itself
+    // Any 32 bytes work here, crypto.rs tests AES-GCM
     const KEY: [u8; 32] = [7u8; 32];
 
     fn empty_tables() -> Connection {
@@ -167,7 +164,7 @@ mod tests {
         };
         items::insert_item(&connection, &KEY, &item).unwrap();
 
-        // An attacker with the file copies a record's bytes into the settings row
+        // An attacker copies a record into the settings row
         connection
             .execute(
                 "INSERT INTO settings (id, nonce, ciphertext)
@@ -188,7 +185,7 @@ mod tests {
         write_settings(&connection, &KEY, &settings(10, 90)).unwrap();
         let long_length = stored_ciphertext_length(&connection);
 
-        // 256 bytes of padded JSON + the 16-byte GCM tag
+        // 256 bytes of padded JSON + the 16-byte tag
         assert_eq!(short_length, 256 + 16);
         assert_eq!(long_length, 256 + 16);
     }
@@ -200,7 +197,7 @@ mod tests {
         // 0 seconds would switch the clipboard clear off
         assert!(!is_allowed(&settings(5, 0)));
         assert!(!is_allowed(&settings(2, 30)));
-        // Offered until 16.12, too long for a password manager
+        // Was offered before, too long for a password manager
         assert!(!is_allowed(&settings(15, 30)));
         assert!(!is_allowed(&settings(30, 30)));
         assert!(!is_allowed(&settings(5, 31)));

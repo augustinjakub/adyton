@@ -13,7 +13,7 @@ import type { VaultItemSummary } from "../types/vault";
 import VaultIcon from "../components/VaultIcon";
 import { formatShortcut } from "./vaultHelpers";
 
-// Items and actions become the same kind of row, so the palette has one list
+// Items and actions share one row type, so the palette has one list
 export type PaletteRow = {
   label: string;
   detail?: string;
@@ -29,7 +29,7 @@ type ActionHandlers = {
   onLock: () => void;
 };
 
-// How well an item matches: 0 = not at all, higher = shown first
+// 0 = no match, higher = shown first
 function scoreItem(item: VaultItemSummary, query: string): number {
   const title = item.title.toLowerCase();
   if (title.startsWith(query)) return 3;
@@ -39,8 +39,7 @@ function scoreItem(item: VaultItemSummary, query: string): number {
   return 0;
 }
 
-// Matching items, best first, Trash left out. The query is already trimmed and
-// lowercased; an empty one finds nothing, so the vault list isn't repeated
+// Best match first, no Trash. An empty query finds nothing, so the list isn't repeated
 export function getItemRows(
   items: VaultItemSummary[],
   query: string,
@@ -51,7 +50,7 @@ export function getItemRows(
   const matches = items.filter(
     (item) => item.deletedAt === null && scoreItem(item, query) > 0,
   );
-  // filter made a new array, so sorting it in place is safe
+  // filter made a new array, so sorting in place is fine
   matches.sort((a, b) => {
     const scoreDifference = scoreItem(b, query) - scoreItem(a, query);
     if (scoreDifference !== 0) return scoreDifference;
@@ -68,7 +67,6 @@ export function getItemRows(
   }));
 }
 
-// The actions whose name contains the query (all of them when it's empty)
 export function getActionRows(
   query: string,
   { onNewItem, onSelectView, onOpenSettings, onLock }: ActionHandlers,

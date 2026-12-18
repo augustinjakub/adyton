@@ -7,7 +7,6 @@ type SyncConflictDialogProps = {
   onCancel: () => void;
 };
 
-// Both devices changed since the last sync: the user picks one copy
 function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
   return (
     <DialogScrim onClose={onCancel}>
@@ -24,7 +23,7 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
           Pick the copy to keep. The other copy's changes are lost.
         </p>
 
-        {/* Two equal choices, so neither gets the black primary button */}
+        {/* Two equal choices, so neither gets the primary button */}
         <div className="-mx-2 mt-4 flex flex-col gap-0.5">
           <button
             type="button"
@@ -63,7 +62,7 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
         </div>
 
         <div className="mt-4 flex justify-end">
-          {/* Focused first: doing nothing is the safe choice */}
+          {/* Focused first, doing nothing is the safe choice */}
           <button
             type="button"
             autoFocus

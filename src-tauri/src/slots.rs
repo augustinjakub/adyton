@@ -1,5 +1,5 @@
-// Key slots: the Vault Key encrypted ("wrapped") with an unlock key.
-// Each slot's label is the AAD, so one slot can't be swapped for the other.
+// Key slots, the Vault Key encrypted with an unlock key.
+// The label is the AAD, so the two slots can't be swapped
 use zeroize::Zeroizing;
 
 use crate::crypto::{self, Encrypted};
@@ -7,7 +7,7 @@ use crate::crypto::{self, Encrypted};
 pub const MASTER_SLOT_LABEL: &[u8] = b"adyton/v1/master-slot";
 pub const RECOVERY_SLOT_LABEL: &[u8] = b"adyton/v1/recovery-slot";
 
-// kek = the key that opens this slot: the Master Key or the Recovery Key
+// kek = Master Key or Recovery Key
 pub fn wrap_vault_key(
     kek: &[u8; 32],
     vault_key: &[u8; 32],
@@ -23,7 +23,7 @@ pub fn unwrap_vault_key(
 ) -> Result<Zeroizing<[u8; 32]>, String> {
     let plaintext = crypto::decrypt(kek, slot, label)?;
 
-    // Only a bug could store another length, but copy_from_slice would panic
+    // Only a bug could give another length, but copy_from_slice would panic
     if plaintext.len() != 32 {
         return Err("The vault file is damaged".to_string());
     }
@@ -37,8 +37,7 @@ pub fn unwrap_vault_key(
 mod tests {
     use super::*;
 
-    // The whole design in one test: the password and the recovery words
-    // open the same Vault Key, each through its own slot
+    // The whole design in one test, password and words open the same Vault Key
     #[test]
     fn password_and_recovery_words_open_the_same_vault_key() {
         let vault_key = crypto::generate_key().unwrap();
@@ -46,13 +45,13 @@ mod tests {
         let entropy = crypto::generate_key().unwrap();
         let words = crypto::entropy_to_words(&entropy).unwrap();
 
-        // Setup: wrap the Vault Key in both slots
+        // Setup, wrap the Vault Key in both slots
         let master_key = crypto::derive_master_key("correct horse battery", &salt).unwrap();
         let recovery_key = crypto::derive_recovery_key(&entropy).unwrap();
         let master_slot = wrap_vault_key(&master_key, &vault_key, MASTER_SLOT_LABEL).unwrap();
         let recovery_slot = wrap_vault_key(&recovery_key, &vault_key, RECOVERY_SLOT_LABEL).unwrap();
 
-        // Later: unlock with the password, or recover with the typed words
+        // Later, unlock with the password or recover with the words
         let unlock_key = crypto::derive_master_key("correct horse battery", &salt).unwrap();
         let typed_entropy = crypto::words_to_entropy(&words).unwrap();
         let typed_recovery_key = crypto::derive_recovery_key(&typed_entropy).unwrap();
@@ -65,7 +64,7 @@ mod tests {
         assert_eq!(*from_words, *vault_key);
     }
 
-    // A wrong password gives a wrong Master Key, so this is the "wrong password" case
+    // A wrong password gives a wrong Master Key
     #[test]
     fn a_wrong_key_cannot_open_a_slot() {
         let right_key = crypto::generate_key().unwrap();
@@ -84,7 +83,7 @@ mod tests {
         let vault_key = crypto::generate_key().unwrap();
         let slot = wrap_vault_key(&key, &vault_key, MASTER_SLOT_LABEL).unwrap();
 
-        // Same key, but the label in the AAD doesn't match
+        // Same key, but the AAD label doesn't match
         let result = unwrap_vault_key(&key, &slot, RECOVERY_SLOT_LABEL);
 
         assert!(result.is_err());

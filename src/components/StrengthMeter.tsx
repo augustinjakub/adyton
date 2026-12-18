@@ -1,6 +1,6 @@
 import type { StrengthSummary } from "../types/vault";
 
-//* Only shows a score it's given; it never sees the password
+// Only gets the score, never the password
 function StrengthMeter({ strength }: { strength: StrengthSummary }) {
   const isWeak = strength.score <= 2;
   const barColor = isWeak ? "bg-signal-warning-fill" : "bg-signal-success-fill";

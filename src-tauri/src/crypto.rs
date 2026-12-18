@@ -1,5 +1,4 @@
-// Adyton's crypto module: thin wrappers around audited crates.
-// Nothing in this file implements a cryptographic algorithm by hand.
+// All crypto, as thin wrappers around audited crates. No algorithm is written by hand
 use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use argon2::{Algorithm, Argon2, Params, Version};
@@ -9,22 +8,22 @@ use sha2::Sha256;
 use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
-// Argon2id settings: the second recommended option in RFC 9106 §4
+// Argon2id settings, the second recommended option in RFC 9106 section 4
 const ARGON2_MEMORY_KIB: u32 = 65536; // 64 MiB
 const ARGON2_PASSES: u32 = 3;
 const ARGON2_LANES: u32 = 4;
 
-// HKDF labels: each ties a derived key to one purpose
+// HKDF labels, one per purpose
 const RECOVERY_KEY_INFO: &[u8] = b"adyton/v1/recovery-key";
 const SYNC_KEY_INFO: &[u8] = b"adyton/v1/sync-key";
 
-// The nonce isn't secret: it's stored next to the ciphertext for decrypt()
+// The nonce isn't secret, it's stored next to the ciphertext
 pub struct Encrypted {
     pub nonce: [u8; 12],
     pub ciphertext: Vec<u8>, // ends with the 16-byte authentication tag
 }
 
-// Secure random bytes from the operating system (salts, nonces, keys)
+// Random bytes from the OS, for salts, nonces and keys
 pub fn fill_random(buffer: &mut [u8]) -> Result<(), String> {
     match getrandom::fill(buffer) {
         Ok(()) => Ok(()),
@@ -33,15 +32,15 @@ pub fn fill_random(buffer: &mut [u8]) -> Result<(), String> {
 }
 
 pub fn generate_key() -> Result<Zeroizing<[u8; 32]>, String> {
-    // Wrapped before it's filled, so no unwiped copy of the key is made
+    // Wrapped before filling, so no unwiped copy exists
     let mut key = Zeroizing::new([0u8; 32]);
     fill_random(key.as_mut_slice())?;
     Ok(key)
 }
 
-// AES-256-GCM. The AAD isn't encrypted, but decrypting with a different AAD fails.
+// AES-256-GCM. The AAD isn't encrypted, but a different AAD makes decrypt fail
 pub fn encrypt(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Result<Encrypted, String> {
-    // A new random nonce every time. Callers can't pass one, so it never repeats.
+    // Fresh random nonce every time, callers can't choose one
     let mut nonce = [0u8; 12];
     fill_random(&mut nonce)?;
 
@@ -49,7 +48,7 @@ pub fn encrypt(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Result<Encrypted
     Ok(Encrypted { nonce, ciphertext })
 }
 
-// Private: only encrypt() and the official test vector choose the nonce
+// Private, only encrypt() and the test vector pick the nonce
 fn encrypt_with_nonce(
     key: &[u8; 32],
     nonce: &[u8; 12],
@@ -82,14 +81,14 @@ pub fn decrypt(
 
     match cipher.decrypt(nonce.into(), payload) {
         Ok(plaintext) => Ok(Zeroizing::new(plaintext)),
-        // One message for every failure, so an attacker learns nothing
+        // Same message for every failure, so it tells an attacker nothing
         Err(_) => Err("Decryption failed".to_string()),
     }
 }
 
-// Master password -> Master Key. Argon2id makes every guess cost 64 MiB of RAM.
+// Master password to Master Key. Argon2id makes every guess cost 64 MiB of RAM
 pub fn derive_master_key(password: &str, salt: &[u8; 16]) -> Result<Zeroizing<[u8; 32]>, String> {
-    // Normalised in here, so no caller can forget it
+    // Normalized here, so no caller can forget it
     let password = normalize_password(password);
 
     let params = match Params::new(ARGON2_MEMORY_KIB, ARGON2_PASSES, ARGON2_LANES, Some(32)) {
@@ -105,25 +104,24 @@ pub fn derive_master_key(password: &str, salt: &[u8; 16]) -> Result<Zeroizing<[u
     }
 }
 
-// NFKC: the same visible password always gives the same bytes.
-// Never trims or lower-cases: spaces and capitals are part of the password.
+// NFKC, so the same visible password always gives the same bytes.
+// No trim or lowercase, spaces and capitals are part of the password
 fn normalize_password(password: &str) -> Zeroizing<String> {
     Zeroizing::new(password.nfkc().collect())
 }
 
-// Recovery entropy -> Recovery Key. No Argon2 needed: 256 random bits can't be guessed.
+// Recovery entropy to Recovery Key. No Argon2 needed, 256 random bits can't be guessed
 pub fn derive_recovery_key(entropy: &[u8; 32]) -> Result<Zeroizing<[u8; 32]>, String> {
     expand_key(entropy, RECOVERY_KEY_INFO)
 }
 
-// Vault Key -> Sync Key, used only for sync bundles (one key per purpose)
+// Vault Key to Sync Key, only for sync bundles (one key per purpose)
 pub fn derive_sync_key(vault_key: &[u8; 32]) -> Result<Zeroizing<[u8; 32]>, String> {
     expand_key(vault_key, SYNC_KEY_INFO)
 }
 
-// HKDF-SHA256 from a random 256-bit key and a purpose label
 fn expand_key(input_key: &[u8; 32], info: &[u8]) -> Result<Zeroizing<[u8; 32]>, String> {
-    // No salt: the input is already uniformly random (RFC 5869 §3.1)
+    // No salt needed, the input is already random (RFC 5869 section 3.1)
     let hkdf = Hkdf::<Sha256>::new(None, input_key);
 
     let mut output_key = Zeroizing::new([0u8; 32]);
@@ -133,7 +131,7 @@ fn expand_key(input_key: &[u8; 32], info: &[u8]) -> Result<Zeroizing<[u8; 32]>, 
     }
 }
 
-// New vault: 32 random bytes -> the 24 words shown to the user once
+// 32 random bytes to the 24 words shown once
 pub fn entropy_to_words(entropy: &[u8; 32]) -> Result<Zeroizing<Vec<String>>, String> {
     let mnemonic = match Mnemonic::from_entropy_in(Language::English, entropy) {
         Ok(mnemonic) => mnemonic,
@@ -147,17 +145,17 @@ pub fn entropy_to_words(entropy: &[u8; 32]) -> Result<Zeroizing<Vec<String>>, St
     Ok(words)
 }
 
-// Recovery: typed words -> entropy, only if every word and the checksum are right
+// Typed words back to entropy, only if every word and the checksum are right
 pub fn words_to_entropy(words: &[String]) -> Result<Zeroizing<[u8; 32]>, String> {
     let mut phrase = Zeroizing::new(String::new());
     for word in words {
         phrase.push_str(word);
         phrase.push(' ');
     }
-    // In place, so no unwiped copy is made. ASCII is enough: the word list is ASCII.
+    // In place, so no unwiped copy. The word list is ASCII
     phrase.make_ascii_lowercase();
 
-    // Count words, not fields: only 24 words give the 32 bytes copied below
+    // Count words, not fields. Only 24 words give 32 bytes, fewer would panic below
     if phrase.split_whitespace().count() != 24 {
         return Err("Enter all 24 words".to_string());
     }
@@ -181,7 +179,7 @@ mod tests {
     use super::*;
     use argon2::{AssociatedData, ParamsBuilder};
 
-    // Test Case 16 from the GCM specification (McGrew & Viega): AES-256 with AAD
+    // Test Case 16 from the GCM spec (McGrew and Viega), AES-256 with AAD
     const TC16_KEY: &str = "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308";
     const TC16_NONCE: &str = "cafebabefacedbaddecaf888";
     const TC16_PLAINTEXT: &str = "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39";
@@ -189,8 +187,7 @@ mod tests {
     const TC16_CIPHERTEXT: &str = "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662";
     const TC16_TAG: &str = "76fc6ece0f4e1768cddf8853bb2d551b";
 
-    // BIP-39 reference vectors (Trezor vectors.json, linked from BIP-0039),
-    // the 256-bit entries as (entropy, words)
+    // BIP-39 reference vectors (Trezor vectors.json, linked from BIP-0039), the 256-bit ones
     const BIP39_VECTORS: [(&str, &str); 5] = [
         (
             "0000000000000000000000000000000000000000000000000000000000000000",
@@ -214,7 +211,7 @@ mod tests {
         ),
     ];
 
-    // "a b c" -> ["a", "b", "c"], the way the frontend sends the words
+    // Splits like the frontend sends the words
     fn split_words(phrase: &str) -> Vec<String> {
         let mut words = Vec::new();
         for word in phrase.split(' ') {
@@ -231,7 +228,7 @@ mod tests {
         fill_random(&mut first).unwrap();
         fill_random(&mut second).unwrap();
 
-        // Each could fail by pure chance only 1 time in 2^256
+        // Could fail by chance only 1 time in 2^256
         assert_ne!(first, [0u8; 32]);
         assert_ne!(first, second);
     }
@@ -317,8 +314,7 @@ mod tests {
         assert!(result.is_err());
     }
 
-    // RFC 9106 §5.3, the official Argon2id vector. It needs a secret and
-    // associated data, which Adyton doesn't use, so it tests the crate directly.
+    // Official Argon2id vector from RFC 9106 section 5.3 (tests the crate directly)
     #[test]
     fn argon2id_matches_rfc_9106_test_vector() {
         let password = [0x01u8; 32];
@@ -346,7 +342,7 @@ mod tests {
         assert_eq!(hex::encode(output), expected);
     }
 
-    // Pins our own Argon2id settings. Expected value from OpenSSL 4.1:
+    // Pins our Argon2id settings, expected value from OpenSSL 4.1:
     // openssl kdf -keylen 32 -kdfopt pass:"Adyton test password" -kdfopt hexsalt:000102030405060708090a0b0c0d0e0f -kdfopt iter:3 -kdfopt memcost:65536 -kdfopt lanes:4 ARGON2ID
     #[test]
     fn derive_master_key_matches_openssl_with_our_settings() {
@@ -385,12 +381,12 @@ mod tests {
         assert_eq!(*one_character, *two_characters);
     }
 
-    // Examples from Unicode UAX #15 (Normalization Forms)
+    // Examples from Unicode UAX #15
     #[test]
     fn normalize_password_follows_unicode_nfkc() {
         assert_eq!(*normalize_password("\u{FB01}"), "fi"); // "fi" ligature
-        assert_eq!(*normalize_password("\u{212B}"), "\u{C5}"); // Angstrom sign -> Å
-        assert_eq!(*normalize_password("e\u{301}"), "\u{E9}"); // e + accent -> é
+        assert_eq!(*normalize_password("\u{212B}"), "\u{C5}"); // Angstrom sign to Å
+        assert_eq!(*normalize_password("e\u{301}"), "\u{E9}"); // e + accent to é
         assert_eq!(*normalize_password("\u{FF21}"), "A"); // full-width A
     }
 
@@ -415,7 +411,7 @@ mod tests {
         assert_eq!(hex::encode(output), expected);
     }
 
-    // RFC 5869 Appendix A.3, Test Case 3 (no salt, like derive_recovery_key)
+    // RFC 5869 Appendix A.3, Test Case 3 (no salt, like ours)
     #[test]
     fn hkdf_matches_rfc_5869_test_case_3() {
         let input_key = [0x0bu8; 22];
@@ -429,7 +425,7 @@ mod tests {
         assert_eq!(hex::encode(output), expected);
     }
 
-    // Pins our own HKDF label. Expected value from OpenSSL 4.1:
+    // Pins our HKDF label, expected value from OpenSSL 4.1:
     // openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt hexkey:68a79eaca2324873eacc50cb9c6eca8cc68ea5d936f98787c60c7ebc74e6ce7c -kdfopt info:adyton/v1/recovery-key HKDF
     #[test]
     fn derive_recovery_key_matches_openssl_with_our_label() {
@@ -442,7 +438,7 @@ mod tests {
         assert_eq!(hex::encode(*key), expected);
     }
 
-    // Pins the sync label. Expected value from OpenSSL 4.1 (same input key as above):
+    // Pins the sync label, OpenSSL 4.1 with the same key as above:
     // openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt hexkey:68a79eaca2324873eacc50cb9c6eca8cc68ea5d936f98787c60c7ebc74e6ce7c -kdfopt info:adyton/v1/sync-key HKDF
     #[test]
     fn derive_sync_key_matches_openssl_with_our_label() {
@@ -478,7 +474,7 @@ mod tests {
 
     #[test]
     fn words_to_entropy_rejects_a_wrong_checksum() {
-        // Every word is on the list, but the last one no longer fits the checksum
+        // Every word is valid, but the checksum no longer fits
         let phrase = BIP39_VECTORS[0].1.replace(" art", " abandon");
 
         let error = words_to_entropy(&split_words(&phrase)).unwrap_err();
@@ -507,7 +503,7 @@ mod tests {
 
     #[test]
     fn words_to_entropy_rejects_12_words_padded_to_24_fields() {
-        // The official 12-word vector from vectors.json: valid BIP-39, but too short
+        // Official 12-word vector, valid BIP-39 but too short
         let mut words = split_words(
             "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
         );
