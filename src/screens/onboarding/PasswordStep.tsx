@@ -17,7 +17,7 @@ function PasswordStep({ onBack, onWordsReady }: PasswordStepProps) {
       <p className="mb-1 text-micro text-ink-muted">Step 1 of 3</p>
       <h1 className="text-title font-semibold">Create a master password</h1>
       <p className="mt-1 text-label text-ink-secondary">
-        You will use it to unlock Adyton. Pick something you will remember
+        You'll use it to unlock Adyton. Pick something you'll remember.
       </p>
 
       <NewPasswordForm

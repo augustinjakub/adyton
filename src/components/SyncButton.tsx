@@ -10,6 +10,12 @@ type SyncButtonProps = {
   onTurnFinished: () => void;
 };
 
+const TONE_COLORS = {
+  changed: "text-signal-success",
+  unchanged: "text-ink-secondary",
+  error: "text-signal-danger",
+};
+
 // The rail's Sync button with its short result next to it
 function SyncButton({
   isSyncing,
@@ -35,13 +41,13 @@ function SyncButton({
             <ArrowsClockwiseIcon size={22} weight="light" />
           </span>
         }
-        label={isSyncing ? "Syncing..." : "Sync Vault"}
+        label={isSyncing ? "Syncing…" : "Sync vault"}
         onClick={onSync}
       />
       {message !== null && (
         <p
-          role={message.isError ? "alert" : "status"}
-          className={`absolute top-1/2 left-full z-30 ml-2 w-max max-w-64 -translate-y-1/2 glass-panel px-2.5 py-1.5 text-label ${message.isError ? "tile-danger text-signal-danger" : ""}`}
+          role={message.tone === "error" ? "alert" : "status"}
+          className={`absolute top-1/2 left-full z-30 ml-2 w-max max-w-64 -translate-y-1/2 glass-panel px-2.5 py-1.5 text-label ${TONE_COLORS[message.tone]}`}
         >
           {message.text}
         </p>

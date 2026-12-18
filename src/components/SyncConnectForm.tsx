@@ -31,7 +31,7 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
   return (
     <>
       <h3 className="font-medium">Sync</h3>
-      <p className="mt-0.5 mb-3 text-label text-ink-secondary">
+      <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
         Keep this vault the same on your other devices.
       </p>
       <form onSubmit={handleSubmit} className="flex gap-2">
@@ -51,7 +51,7 @@ function SyncConnectForm({ onConnected }: SyncConnectFormProps) {
           disabled={serverUrl === "" || isConnecting}
           className="btn btn-secondary shrink-0"
         >
-          {isConnecting ? "Connecting..." : "Connect"}
+          {isConnecting ? "Connecting…" : "Connect"}
         </button>
       </form>
       {error !== null && (

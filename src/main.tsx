@@ -16,6 +16,10 @@ import "@fontsource/jetbrains-mono/500.css";
 // * Global styles: Tailwind + Adyton's colour and type tokens.
 import "./index.css";
 import App from "./App";
+import { applyTheme, getSavedTheme } from "./utils/theme";
+
+// * The saved theme before the first draw, so the lock screen never flashes in the wrong colours.
+applyTheme(getSavedTheme());
 
 // * No right-click menu in the app (it would show "Reload" and "Inspect Element").
 // ? Text fields keep theirs, so you can still paste a password with the mouse.

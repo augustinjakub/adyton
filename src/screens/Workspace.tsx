@@ -144,7 +144,7 @@ function Workspace({ onLocked }: WorkspaceProps) {
   }
 
   return (
-    <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] animate-fade-in motion-reduce:animate-none">
+    <div className="h-full grid grid-rows-[50px_1fr] grid-cols-[60px_260px_1fr] bg-surface-chrome animate-fade-in motion-reduce:animate-none">
       <TitleBar
         onOpenPalette={() => setIsPaletteOpen(true)}
         palette={

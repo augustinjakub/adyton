@@ -81,7 +81,7 @@ export function getActionRows(
       run: onNewItem,
     },
     {
-      label: "All Items",
+      label: "All items",
       shortcut: formatShortcut("1"),
       icon: <CardsThreeIcon size={15} />,
       run: () => onSelectView("all"),
@@ -93,7 +93,7 @@ export function getActionRows(
       run: () => onSelectView("favorites"),
     },
     {
-      label: "Security Audit",
+      label: "Security audit",
       shortcut: formatShortcut("3"),
       icon: <ShieldCheckIcon size={15} />,
       run: () => onSelectView("audit"),

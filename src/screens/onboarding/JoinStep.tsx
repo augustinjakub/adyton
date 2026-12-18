@@ -43,7 +43,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
     <div className="w-full max-w-90 animate-fade-in motion-reduce:animate-none">
       <h1 className="text-title font-semibold">Add this device</h1>
       <p className="mt-1 text-label text-ink-secondary">
-        Find the server address and sync code in Settings on your other device
+        Find the server address and sync code in Settings on your other device.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-3.5 flex flex-col gap-4">
@@ -64,6 +64,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
           <input
             value={syncCode}
             onChange={(e) => setSyncCode(e.target.value)}
+            placeholder="32 characters"
             spellCheck={false}
             autoComplete="off"
             className="field py-2 font-mono"
@@ -101,7 +102,7 @@ function JoinStep({ onBack, onJoined }: JoinStepProps) {
             disabled={!canSubmit}
             className="btn btn-primary"
           >
-            {isJoining ? "Joining..." : "Join"}
+            {isJoining ? "Joining…" : "Join"}
           </button>
         </div>
       </form>

@@ -39,7 +39,7 @@ function NewPasswordForm({
       await onSubmit(password);
     } catch {
       // One place for errors, whichever screen uses this form
-      setError("Something went wrong. Try again");
+      setError("Couldn't save the password. Try again.");
     } finally {
       setIsSubmitting(false);
     }

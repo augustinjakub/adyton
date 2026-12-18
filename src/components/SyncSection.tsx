@@ -19,7 +19,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
       setIsConfirming(false);
       onChange(null);
     } catch {
-      setError("Couldn't disconnect. Try again");
+      setError("Couldn't disconnect. Try again.");
     }
   }
 
@@ -87,7 +87,7 @@ function SyncSection({ syncSettings, onChange }: SyncSectionProps) {
         )}
       </div>
 
-      <p className="mt-3 text-label text-ink-muted">
+      <p className="mt-2 text-label text-ink-muted">
         Sync code for your other devices
       </p>
       {/* One click selects the whole code for ⌘C: the webview has no clipboard access */}

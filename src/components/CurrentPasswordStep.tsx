@@ -26,7 +26,7 @@ function CurrentPasswordStep({ onBack, onVerified }: CurrentPasswordStepProps) {
         setError("Wrong master password");
       }
     } catch {
-      setError("Something went wrong. Try again");
+      setError("Couldn't check the password. Try again.");
     } finally {
       setIsChecking(false);
     }

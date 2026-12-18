@@ -143,15 +143,16 @@ function ItemForm({
           />
         }
         title={
+          // pt-px: WebKit draws input text 0.5px higher than the view's <h1>
           <input
             type="text"
             aria-label="Title"
             value={fields.title}
             onChange={(e) => setFields({ ...fields, title: e.target.value })}
-            placeholder="Item title (e.g. GitHub)"
+            placeholder="Title"
             maxLength={200}
             autoFocus
-            className="field-inline h-7.5 text-title font-semibold"
+            className="field-inline h-7.5 pt-px text-title font-semibold"
           />
         }
         subtitle={isNew ? "New login" : "Login"}
@@ -168,7 +169,7 @@ function ItemForm({
               aria-label="Username"
               value={fields.username}
               onChange={(e) => setFields({ ...fields, username: e.target.value })}
-              placeholder="you@domain.com"
+              placeholder="name@email.com"
               maxLength={500}
               spellCheck={false}
               className="field-inline h-6.5 leading-6"
@@ -187,7 +188,7 @@ function ItemForm({
               aria-label="Website"
               value={fields.website}
               onChange={(e) => setFields({ ...fields, website: e.target.value })}
-              placeholder="https://github.com"
+              placeholder="website.com"
               maxLength={2000}
               spellCheck={false}
               className="field-inline h-6.5 font-mono text-label leading-6"
@@ -200,7 +201,7 @@ function ItemForm({
               aria-label="Notes"
               value={fields.notes}
               onChange={(e) => setFields({ ...fields, notes: e.target.value })}
-              placeholder="Recovery notes, security questions, SSH details…"
+              placeholder="Add a note"
               maxLength={10000}
               className="field-inline resize-none leading-6 text-ink-secondary"
             />

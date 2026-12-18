@@ -1,9 +1,10 @@
-import type { KeyboardEvent, MouseEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import type { AppSettings, SyncSettings } from "../types/vault";
 import SegmentedControl from "./SegmentedControl";
 import MasterPasswordSection from "./MasterPasswordSection";
 import SyncSection from "./SyncSection";
+import { getSavedTheme, saveTheme, type Theme } from "../utils/theme";
 
 type SettingsDialogProps = {
   settings: AppSettings;
@@ -12,6 +13,12 @@ type SettingsDialogProps = {
   onSyncSettingsChange: (syncSettings: SyncSettings | null) => void;
   onClose: () => void;
 };
+
+const THEME_OPTIONS = [
+  { label: "System", value: "system" },
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+];
 
 const AUTO_LOCK_OPTIONS = [
   { label: "1 min", value: "1" },
@@ -24,7 +31,7 @@ const AUTO_LOCK_OPTIONS = [
 const CLIPBOARD_OPTIONS = [
   { label: "15 s", value: "15" },
   { label: "30 s", value: "30" },
-  { label: "60 s", value: "60" },
+  { label: "1 min", value: "60" },
   { label: "90 s", value: "90" },
 ];
 
@@ -35,6 +42,14 @@ function SettingsDialog({
   onSyncSettingsChange,
   onClose,
 }: SettingsDialogProps) {
+  const [theme, setTheme] = useState(getSavedTheme);
+
+  function handleThemeChange(value: string) {
+    const newTheme = value as Theme;
+    saveTheme(newTheme);
+    setTheme(newTheme);
+  }
+
   function handleScrimClick(event: MouseEvent) {
     if (event.target === event.currentTarget) onClose();
   }
@@ -54,10 +69,10 @@ function SettingsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="w-104 glass-panel"
+        className="flex max-h-[calc(100vh-2rem)] w-104 flex-col glass-panel"
       >
-        <header className="flex items-center justify-between border-b border-border-inner px-5 py-3.5">
-          <h2 id="settings-title" className="text-title font-semibold">
+        <header className="flex items-center justify-between border-b border-border-inner px-5 py-3">
+          <h2 id="settings-title" className="text-secret font-semibold">
             Settings
           </h2>
           <button
@@ -72,10 +87,23 @@ function SettingsDialog({
           </button>
         </header>
 
-        <div className="divide-y divide-border-inner px-5">
-          <section className="py-4">
+        {/* Scrolls in a short window (min 500px), the header stays */}
+        <div className="divide-y divide-border-inner overflow-y-auto px-5">
+          <section className="py-3">
+            <h3 className="font-medium">Appearance</h3>
+            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
+              System follows your computer's light or dark mode.
+            </p>
+            <SegmentedControl
+              label="Appearance"
+              options={THEME_OPTIONS}
+              value={theme}
+              onChange={handleThemeChange}
+            />
+          </section>
+          <section className="py-3">
             <h3 className="font-medium">Auto-lock</h3>
-            <p className="mt-0.5 mb-3 text-label text-ink-secondary">
+            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
               Lock the vault after this long without activity.
             </p>
             <SegmentedControl
@@ -87,9 +115,9 @@ function SettingsDialog({
               }
             />
           </section>
-          <section className="py-4">
+          <section className="py-3">
             <h3 className="font-medium">Clear clipboard</h3>
-            <p className="mt-0.5 mb-3 text-label text-ink-secondary">
+            <p className="mt-0.5 mb-2.5 text-label text-ink-secondary">
               Copied passwords and usernames are removed after this time.
             </p>
             <SegmentedControl
@@ -101,10 +129,10 @@ function SettingsDialog({
               }
             />
           </section>
-          <section className="py-4">
+          <section className="py-3">
             <MasterPasswordSection />
           </section>
-          <section className="py-4">
+          <section className="py-3">
             <SyncSection
               syncSettings={syncSettings}
               onChange={onSyncSettingsChange}

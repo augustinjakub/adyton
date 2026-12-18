@@ -1,16 +1,10 @@
-import {
-  ArrowSquareInIcon,
-  DevicesIcon,
-  LockKeyIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { DevicesIcon, LockKeyIcon, type Icon } from "@phosphor-icons/react";
 
 type SetupOptionProps = {
   icon: Icon;
   title: string;
   description: string;
-  onClick?: () => void;
-  disabled?: boolean;
+  onClick: () => void;
 };
 
 function SetupOption({
@@ -18,14 +12,12 @@ function SetupOption({
   title,
   description,
   onClick,
-  disabled,
 }: SetupOptionProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
-      className="flex w-full items-center gap-3 rounded-sharp p-2 text-left enabled:hover:bg-surface-subtle disabled:opacity-45"
+      className="flex w-full items-center gap-3 rounded-sharp p-2 text-left hover:bg-surface-subtle"
     >
       <div className="grid size-8 place-items-center rounded-sharp bg-surface-subtle text-ink-secondary">
         <OptionIcon size={20} />
@@ -57,12 +49,6 @@ function WelcomeStep({ onCreateVault, onJoinVault }: WelcomeStepProps) {
           title="Create new vault"
           description="Start fresh on this device"
           onClick={onCreateVault}
-        />
-        <SetupOption
-          icon={ArrowSquareInIcon}
-          title="Import from another app"
-          description="Move passwords from another manager"
-          disabled
         />
         <SetupOption
           icon={DevicesIcon}

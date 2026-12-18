@@ -20,14 +20,15 @@ function TitleBar({ palette, onOpenPalette }: TitleBarProps) {
         <button
           type="button"
           onClick={onOpenPalette}
-          className="h-7 flex items-center justify-between gap-2 px-2.5 w-100 rounded-sharp bg-surface-subtle text-label text-ink-muted shadow-glass transition-colors hover:bg-surface-selected hover:text-ink-secondary"
+          className="h-8 flex items-center justify-between gap-2 border border-transparent px-2.5 w-110 rounded-sharp bg-surface-control text-label text-ink-muted shadow-glass transition-colors hover:bg-surface-control-hover hover:text-ink-secondary"
         >
+          {/* The transparent border = the palette panel's 1px border, so the icon and text don't shift right on open */}
           <span className="flex items-center gap-2">
             {/* Same 20 px box as the palette's field and row icons, so the text lines up */}
             <span className="flex size-5 shrink-0 items-center justify-center">
               <MagnifyingGlassIcon size={13} />
             </span>
-            <span>Search or run command...</span>
+            <span>Search or run a command</span>
           </span>
           <kbd className="kbd">{formatShortcut("K")}</kbd>
         </button>

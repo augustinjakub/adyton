@@ -16,7 +16,7 @@ function VaultRow({ item, isSelected, hasWarning, onSelect }: VaultRowProps) {
       data-row-id={item.id}
       aria-current={isSelected ? "true" : undefined}
       className={`flex w-full items-center gap-3 rounded-sharp px-1 my-2 py-1.5 text-left ${
-        isSelected ? "bg-surface-subtle shadow-glass" : "hover:bg-surface-selected"
+        isSelected ? "bg-surface-control shadow-glass" : "hover:bg-surface-selected"
       }`}
     >
       <VaultIcon title={item.title} website={item.website} />
@@ -31,7 +31,7 @@ function VaultRow({ item, isSelected, hasWarning, onSelect }: VaultRowProps) {
       {hasWarning && (
         <span
           title="Weak or reused password"
-          className="lamp size-1.5 shrink-0 text-signal-warning-fill"
+          className="size-1.5 shrink-0 rounded-full bg-signal-danger-fill"
         ></span>
       )}
     </button>

@@ -48,11 +48,11 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
       if (isCreated) {
         onVerified();
       } else {
-        setError("Some words don't match. Check your paper and try again.");
+        setError("Some words don't match. Check your recovery phrase.");
       }
     } catch {
       // Rust writes the vault file here, and that can fail
-      setError("Couldn't create the vault. Try again");
+      setError("Couldn't create the vault. Try again.");
     } finally {
       setIsChecking(false);
     }
@@ -70,7 +70,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
             : "mt-1 text-label text-signal-danger"
         }
       >
-        {error === null ? "Fill in the 3 missing words from your paper" : error}
+        {error === null ? "Fill in the 3 missing words" : error}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6">
@@ -81,7 +81,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
 
             return (
               <li key={index} className="flex items-center gap-2">
-                <span className="w-4 text-right text-micro text-ink-muted">
+                <span className="w-4 shrink-0 text-right text-micro tabular-nums text-ink-muted">
                   {index + 1}
                 </span>
                 {answerIndex === -1 ? (
@@ -126,7 +126,7 @@ function VerifyStep({ words, onVerified, onBack }: VerifyStepProps) {
             disabled={!allValid || isChecking}
             className="btn btn-primary"
           >
-            {isChecking ? "Creating" : "Finish"}
+            {isChecking ? "Creating…" : "Finish"}
           </button>
         </div>
       </form>

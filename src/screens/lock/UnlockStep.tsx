@@ -1,5 +1,10 @@
 import { useState, type SubmitEvent } from "react";
-import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  CircleNotchIcon,
+  EyeIcon,
+  EyeSlashIcon,
+} from "@phosphor-icons/react";
 import { unlockVault } from "../../services/vaultService";
 import AdytonMark from "../../components/AdytonMark";
 
@@ -51,57 +56,61 @@ function UnlockStep({ onUnlocked, onForgotPassword }: UnlockStepProps) {
             : "mt-1 text-label text-signal-danger"
         }
       >
-        {error === null ? "Enter your password to unlock" : error}
+        {error === null ? "Your vault is locked" : error}
       </p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-3 flex w-full flex-col gap-2.5"
-      >
-        <div className="relative">
-          <input
-            type={isRevealed ? "text" : "password"}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError(null);
-            }}
-            autoFocus
-            autoComplete="current-password"
-            spellCheck={false}
-            placeholder="Master password"
-            aria-label="Master password"
-            className={
-              error === null
-                ? "field py-2 pr-9 font-mono placeholder:font-sans"
-                : "field py-2 pr-9 font-mono placeholder:font-sans border-signal-danger caret-signal-danger"
-            }
-          />
+      <form onSubmit={handleSubmit} className="relative mt-3 w-full">
+        <input
+          type={isRevealed ? "text" : "password"}
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError(null);
+          }}
+          autoFocus
+          autoComplete="current-password"
+          spellCheck={false}
+          placeholder="Master password"
+          aria-label="Master password"
+          className={
+            error === null
+              ? "field py-2 pr-17 font-mono placeholder:font-sans"
+              : "field py-2 pr-17 font-mono placeholder:font-sans border-signal-danger caret-signal-danger"
+          }
+        />
 
-          <button
-            type="button"
-            onClick={() => setIsRevealed(!isRevealed)}
-            aria-label={isRevealed ? "Hide password" : "Show password"}
-            className="icon-btn absolute top-1/2 right-1.5 size-7 -translate-y-1/2"
-          >
-            {isRevealed ? <EyeSlashIcon size={15} /> : <EyeIcon size={15} />}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsRevealed(!isRevealed)}
+          aria-label={isRevealed ? "Hide password" : "Show password"}
+          className="icon-btn absolute top-1/2 right-8.5 size-7 -translate-y-1/2"
+        >
+          {isRevealed ? <EyeSlashIcon size={15} /> : <EyeIcon size={15} />}
+        </button>
 
+        {/* Like the macOS login: the arrow submits, Enter does the same */}
         <button
           type="submit"
           disabled={password === "" || isUnlocking}
-          className="btn btn-primary w-full py-2 "
+          aria-label={isUnlocking ? "Unlocking" : "Unlock"}
+          className="icon-btn absolute top-1/2 right-1.5 size-7 -translate-y-1/2 disabled:pointer-events-none disabled:text-ink-muted"
         >
-          {isUnlocking ? "Unlocking..." : "Unlock"}
+          {isUnlocking ? (
+            <CircleNotchIcon
+              size={15}
+              className="animate-spin motion-reduce:animate-none"
+            />
+          ) : (
+            <ArrowRightIcon size={15} />
+          )}
         </button>
       </form>
       <button
         type="button"
         onClick={onForgotPassword}
-        className="btn mt-1 text-label text-ink-muted hover:text-ink-primary"
+        className="btn mt-2 text-label text-ink-muted hover:text-ink-primary"
       >
-        Forgot password?
+        Use recovery phrase
       </button>
     </div>
   );

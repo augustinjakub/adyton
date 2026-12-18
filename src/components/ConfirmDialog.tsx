@@ -43,20 +43,16 @@ function ConfirmDialog({
         </h2>
         <p className="mt-1 text-label text-ink-secondary">{message}</p>
         <div className="mt-5 flex justify-end gap-2">
+          {/* Focused first: Enter by accident deletes nothing */}
           <button
             type="button"
             autoFocus
             onClick={onCancel}
-            className="btn btn-secondary"
+            className="btn btn-ghost"
           >
             Cancel
           </button>
-          {/* Hover lights the edge: a stronger tint would drop the red text below 4.5:1 */}
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="btn tile-danger text-signal-danger shadow-highlight hover:border-signal-danger-fill"
-          >
+          <button type="button" onClick={onConfirm} className="btn btn-danger">
             {confirmLabel}
           </button>
         </div>

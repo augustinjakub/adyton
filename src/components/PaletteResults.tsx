@@ -26,12 +26,12 @@ function PaletteResults({
   }
 
   return (
-    // Bottom padding so the last row is never cut in half
+    // Top padding: a gap under the field; bottom: the last row is never cut in half
     <div
       id="palette-results"
       role="listbox"
       aria-label="Results"
-      className="max-h-80 overflow-y-auto px-1 pb-1"
+      className="max-h-80 overflow-y-auto p-1"
     >
       {rows.map((row, index) => {
         const isActive = index === activeIndex;

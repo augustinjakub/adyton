@@ -6,15 +6,16 @@ import {
 } from "../services/vaultService";
 import type { SyncKeep, SyncResult, SyncSettings } from "../types/vault";
 
+// "unchanged" = up to date: nothing happened, so it gets no colour
 export type SyncMessage = {
   text: string;
-  isError: boolean;
+  tone: "changed" | "unchanged" | "error";
 };
 
 // null = not connected
 export type LoadedSyncSettings = SyncSettings | null | "loading" | "failed";
 
-const MESSAGE_MS = 4_000;
+const MESSAGE_MS = 2_500;
 
 function resultText(result: SyncResult) {
   if (result === "uploaded") return "Uploaded this device's changes";
@@ -62,7 +63,8 @@ function useSync(onNotConnected: () => void, onDownloaded: () => void) {
       return;
     }
     if (result === "downloaded") onDownloaded();
-    setMessage({ text: resultText(result), isError: false });
+    const tone = result === "upToDate" ? "unchanged" : "changed";
+    setMessage({ text: resultText(result), tone });
   }
 
   async function run(action: () => Promise<SyncResult>) {
@@ -72,7 +74,7 @@ function useSync(onNotConnected: () => void, onDownloaded: () => void) {
     try {
       showResult(await action());
     } catch (rustError) {
-      setMessage({ text: String(rustError), isError: true });
+      setMessage({ text: String(rustError), tone: "error" });
     } finally {
       setIsSyncing(false);
     }

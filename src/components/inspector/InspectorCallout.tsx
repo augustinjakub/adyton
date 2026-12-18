@@ -7,7 +7,7 @@ type InspectorCalloutProps = {
   onGenerateNew?: () => void; // left out in edit mode, where shuffle is right there
 };
 
-// One plain line under the header: the list's amber dot, the reason, the fix
+// One plain line under the header: the list's red dot, the reason, the fix
 function InspectorCallout({
   detail,
   onSelectItem,
@@ -42,7 +42,7 @@ function InspectorCallout({
   return (
     // items-center centres the dot on the text's line box, not its baseline
     <div className="mb-5 flex items-center gap-2.5 text-label">
-      <span className="lamp size-1.5 shrink-0 text-signal-warning-fill" />
+      <span className="size-1.5 shrink-0 rounded-full bg-signal-danger-fill" />
       <p className="min-w-0 truncate text-ink-secondary">{message}</p>
       {onGenerateNew !== undefined && (
         <button

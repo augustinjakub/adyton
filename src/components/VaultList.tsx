@@ -14,9 +14,9 @@ type VaultListProps = {
 };
 
 const VIEW_TITLES = {
-  all: "All Items",
+  all: "All items",
   favorites: "Favorites",
-  audit: "Security Audit",
+  audit: "Security audit",
   trash: "Trash",
 };
 
@@ -46,7 +46,7 @@ function VaultList({
     else onSortChange("title");
   }
   return (
-    <div className="min-w-0 overflow-hidden bg-surface-base flex flex-col ">
+    <div className="min-w-0 overflow-hidden rounded-tl-tile bg-surface-base flex flex-col">
       <header className="flex h-12 shrink-0 items-center justify-between px-4 ">
         <div className="flex items-baseline gap-1.5">
           <h2 className="text-label font-medium">{VIEW_TITLES[activeView]}</h2>

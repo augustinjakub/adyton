@@ -28,11 +28,11 @@ const NAV_TABS: {
   shortcut: string;
   Icon: typeof CardsThreeIcon;
 }[] = [
-  { id: "all", label: "All Items", shortcut: "1", Icon: CardsThreeIcon },
+  { id: "all", label: "All items", shortcut: "1", Icon: CardsThreeIcon },
   { id: "favorites", label: "Favorites", shortcut: "2", Icon: StarIcon },
   {
     id: "audit",
-    label: "Security Audit",
+    label: "Security audit",
     shortcut: "3",
     Icon: ShieldCheckIcon,
   },
@@ -57,7 +57,7 @@ function NavRail({
         <NavRailItem
           variant="add"
           icon={<PlusIcon size={15} weight="regular" />}
-          label={`New Item (${formatShortcut("N")})`}
+          label={`New item (${formatShortcut("N")})`}
           onClick={onNewItem}
         />
         <div className="mt-1 h-px w-4 bg-border-hairline" />
@@ -67,7 +67,7 @@ function NavRail({
             <NavRailItem
               key={id}
               icon={
-                <Icon size={22} weight={isSelected ? "duotone" : "light"} />
+                <Icon size={22} weight="light" />
               }
               isSelected={isSelected}
               label={`${label} (${formatShortcut(shortcut)})`}
@@ -82,7 +82,7 @@ function NavRail({
         <NavRailItem
           variant="utility"
           icon={<LockIcon size={22} weight="light" />}
-          label={`Lock Vault (${formatShortcut("L")})`}
+          label={`Lock vault (${formatShortcut("L")})`}
           onClick={onLock}
         />
         <NavRailItem

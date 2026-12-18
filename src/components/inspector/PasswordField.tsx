@@ -34,7 +34,7 @@ function PasswordField({
           aria-label="Password"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Enter or generate password"
+          placeholder="Type or generate"
           maxLength={1000} // same limit as Rust (commands/items.rs)
           autoComplete="new-password"
           spellCheck={false}

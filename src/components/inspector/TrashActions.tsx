@@ -42,13 +42,13 @@ function TrashActions({ itemId, itemTitle, onRemoved }: TrashActionsProps) {
         className="btn btn-danger"
       >
         <TrashIcon size={16} />
-        Delete Forever
+        Delete forever
       </button>
       {isConfirming && (
         <ConfirmDialog
           title={`Delete “${itemTitle}” forever?`}
           message="This can't be undone."
-          confirmLabel="Delete Forever"
+          confirmLabel="Delete forever"
           onConfirm={handleDelete}
           onCancel={() => setIsConfirming(false)}
         />

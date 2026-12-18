@@ -34,7 +34,7 @@ function CopyValue({
     <button
       type="button"
       onClick={handleCopy}
-      title={`Click to copy ${field}`}
+      title={`Copy ${field}`}
       aria-label={`Copy ${field}`}
       className={`-ml-2 inline-flex min-h-6 max-w-full min-w-0 cursor-pointer items-center rounded-sharp px-2 text-left transition-colors hover:bg-surface-subtle ${className}`}
     >

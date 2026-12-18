@@ -43,15 +43,15 @@
 
   /* Radius: small steps, never the "everything round" look */
   --radius-*: initial;
-  --radius-micro: 3px;
-  --radius-sharp: 6px;
-  --radius-tile: 8px;
+  --radius-micro: 2px;
+  --radius-sharp: 4px;
+  --radius-tile: 6px;
   --radius-full: 9999px;
 
   /* Surfaces: neutral grey. Dark inspector one step lighter than the list,
      so the two panes don't blend */
-  --color-surface-chrome: light-dark(#ececec, #0b0b0b);
-  --color-surface-base: light-dark(#f5f5f5, #111111);
+  --color-surface-chrome: light-dark(#f0f0f0, #0b0b0b);
+  --color-surface-base: light-dark(#f8f8f8, #111111);
   --color-surface-elevated: light-dark(#ffffff, #1e1e1e);
   --color-surface-selected: light-dark(
     rgb(0 0 0 / 0.07),
@@ -60,7 +60,13 @@
   /* The active pill on a track (Settings segments): lighter than the track in both modes */
   --color-surface-raised: light-dark(#ffffff, rgb(255 255 255 / 0.12));
   --color-surface-inspector: light-dark(#ffffff, #161616);
-  --color-surface-input: light-dark(#fafafa, #1c1c1c);
+  --color-surface-input: light-dark(#ffffff, #1c1c1c);
+  /* Raised controls (buttons, search bar, selected row, +): white paper in
+     light mode, a faint white glass in dark mode */
+  --color-surface-control: light-dark(#ffffff, rgb(255 255 255 / 0.06));
+  --color-surface-control-active: light-dark(#ffffff, rgb(255 255 255 / 0.1));
+  /* Hover on a raised control: a shade of the key itself, not a grey layer over it */
+  --color-surface-control-hover: light-dark(#f8f8f8, rgb(255 255 255 / 0.1));
   --color-surface-subtle: light-dark(
     rgb(0 0 0 / 0.05),
     rgb(255 255 255 / 0.06)
@@ -80,60 +86,37 @@
   --shadow-*: initial;
   /* Floating panels: a lit top edge like the rail glass, then the drop shadow */
   --shadow-overlay:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08)),
+    inset 0 0.5px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08)),
     0 16px 40px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
   /* Inputs: shade at the top inside, so a field looks pressed in, not raised */
   --shadow-inset: inset 0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4));
-  /* Glass hint: light catching the top edge, no blur */
-  --shadow-highlight: inset 0 1px 0
-    light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.06));
   /* Raised controls: the highlight + a thin outline and lift */
   --shadow-glass:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08)),
-    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.08), transparent),
-    0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3));
+    0 1px 3px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
 
   /* Ink: no brand hue, the ink itself is the app's colour */
   --color-ink-primary: light-dark(#111111, #f5f5f5);
   --color-ink-secondary: light-dark(#525252, #a3a3a3);
   --color-ink-muted: light-dark(#6b6b6b, #8a8a8a);
   --color-ink-inverse: light-dark(#ffffff, #111111); /* text on an ink button */
-  --color-focus: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.55));
+  --color-focus: light-dark(rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.4));
 
   /* Signals, the only colours: the macOS window buttons (Kuba, 17.12), measured in
-     Display P3 (the Mac screen's colour space), so dark mode matches them. Light mode: deeper
-     shades of the same hues. Text 4.5:1, -fill shapes 3:1 everywhere */
-  --color-signal-success: light-dark(#3b7518, color(display-p3 0.447 0.784 0.275));
-  --color-signal-success-fill: light-dark(#4f9a22, color(display-p3 0.447 0.784 0.275));
-  --color-signal-success-wash: light-dark(
-    rgb(79 154 34 / 0.12),
-    color(display-p3 0.447 0.784 0.275 / 0.16)
-  );
-  --color-signal-success-edge: light-dark(
-    rgb(79 154 34 / 0.35),
-    color(display-p3 0.447 0.784 0.275 / 0.4)
-  );
+     Display P3 (the Mac screen's colour space), so dark mode matches them. Light mode: the same
+     hues made darker in OKLCH (same chroma and hue), also in P3. Text 4.5:1, -fill shapes 3:1 everywhere.
+     Green = strong, yellow = the star and Weak/Fair, red = reused/weak dots, errors, delete */
+  --color-signal-success: light-dark(color(display-p3 0.185 0.515 0), color(display-p3 0.447 0.784 0.275));
+  --color-signal-success-fill: light-dark(color(display-p3 0.304 0.634 0.091), color(display-p3 0.447 0.784 0.275));
 
-  --color-signal-warning: light-dark(#7f6200, color(display-p3 0.969 0.796 0.169));
-  --color-signal-warning-fill: light-dark(#a88300, color(display-p3 0.969 0.796 0.169));
-  --color-signal-warning-wash: light-dark(
-    rgb(168 131 0 / 0.12),
-    color(display-p3 0.969 0.796 0.169 / 0.16)
-  );
-  --color-signal-warning-edge: light-dark(
-    rgb(168 131 0 / 0.35),
-    color(display-p3 0.969 0.796 0.169 / 0.4)
-  );
+  --color-signal-warning: light-dark(color(display-p3 0.578 0.411 0), color(display-p3 0.969 0.796 0.169));
+  --color-signal-warning-fill: light-dark(color(display-p3 0.86 0.64 0), color(display-p3 0.969 0.796 0.169));
 
-  --color-signal-danger: light-dark(#a8392d, color(display-p3 0.91 0.455 0.408));
-  --color-signal-danger-fill: light-dark(#d1564a, color(display-p3 0.91 0.455 0.408));
+  --color-signal-danger: light-dark(color(display-p3 0.767 0.138 0.144), color(display-p3 0.91 0.455 0.408));
+  --color-signal-danger-fill: light-dark(color(display-p3 0.889 0.279 0.252), color(display-p3 0.91 0.455 0.408));
   --color-signal-danger-wash: light-dark(
-    rgb(209 86 74 / 0.12),
+    color(display-p3 0.889 0.279 0.252 / 0.1),
     color(display-p3 0.91 0.455 0.408 / 0.14)
-  );
-  --color-signal-danger-edge: light-dark(
-    rgb(209 86 74 / 0.35),
-    color(display-p3 0.91 0.455 0.408 / 0.4)
   );
 }
 
@@ -199,10 +182,14 @@
     @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sharp px-2.5 py-1 text-label font-medium transition-colors disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply bg-ink-primary text-ink-inverse shadow-glass hover:opacity-85 active:shadow-inset disabled:opacity-40;
+    @apply bg-ink-primary text-ink-inverse shadow-glass hover:opacity-85 active:shadow-inset disabled:bg-surface-selected disabled:text-ink-muted disabled:shadow-none disabled:hover:opacity-100;
   }
   .btn-secondary {
-    @apply bg-surface-subtle text-ink-primary shadow-glass hover:bg-ink-primary/12 active:shadow-inset;
+    @apply bg-surface-control text-ink-primary shadow-glass hover:bg-surface-control-hover active:shadow-inset;
+  }
+  /* Quiet: text only until hover. Cancel in the dialogs */
+  .btn-ghost {
+    @apply text-ink-secondary hover:bg-surface-selected hover:text-ink-primary;
   }
   .btn-danger {
     @apply text-signal-danger hover:bg-signal-danger-wash;
@@ -222,24 +209,11 @@
     /* Sans like macOS menus (⌘ comes from the system font); tracking spaces ⌘ from the key,
        pr is 1 px less because tracking also adds space after the last letter.
        min-w = the width of "Esc", so every Mac keycap is the same; "Ctrl+N" may still grow */
-    @apply inline-flex h-3.5 min-w-6.5 shrink-0 items-center justify-center rounded-micro bg-surface-subtle pl-1 pr-0.75 font-sans text-nano tracking-widest text-ink-muted shadow-glass;
-  }
-  /* A small indicator light: it's filled with its text colour and glows in it,
-     so one class works for every signal (text-signal-warning-fill …) */
-  .lamp {
-    @apply rounded-full;
-    background-color: currentColor;
-    box-shadow: 0 0 4px currentColor;
+    @apply inline-flex h-3.5 min-w-6.5 shrink-0 items-center justify-center rounded-micro bg-surface-control pl-1 pr-0.75 font-sans text-nano tracking-widest text-ink-muted shadow-glass;
   }
   /* Every floating panel: popovers, the palette, dialogs */
   .glass-panel {
     @apply rounded-sharp border border-border-hairline bg-surface-elevated shadow-overlay;
-  }
-  /* Red glass for the sync error and the destructive confirm: a red edge, the
-     tint painted as an image layer, so it sits on top of a panel's own colour */
-  .tile-danger {
-    @apply rounded-sharp border border-signal-danger-edge;
-    background-image: linear-gradient(var(--color-signal-danger-wash), var(--color-signal-danger-wash));
   }
 }
 

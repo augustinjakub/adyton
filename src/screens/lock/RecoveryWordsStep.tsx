@@ -82,7 +82,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
         <ol className="grid grid-cols-3 gap-x-4 gap-y-2">
           {words.map((word, index) => (
             <li key={index} className="flex items-center gap-2">
-              <span className="w-4 text-right text-micro text-ink-muted">
+              <span className="w-4 shrink-0 text-right text-micro tabular-nums text-ink-muted">
                 {index + 1}
               </span>
               <input
@@ -114,7 +114,7 @@ function RecoveryWordsStep({ onBack, onVerified }: RecoveryWordsStepProps) {
             disabled={!allValid || isChecking}
             className="btn btn-primary"
           >
-            {isChecking ? "Checking" : "Continue"}
+            {isChecking ? "Checking…" : "Continue"}
           </button>
         </div>
       </form>

@@ -14,7 +14,7 @@ function PaletteSearchField({
   onQueryChange,
 }: PaletteSearchFieldProps) {
   return (
-    <div className="flex h-6.5 items-center gap-2 px-2.5">
+    <div className="flex h-7.5 items-center gap-2 px-2.5">
       <span className="flex size-5 shrink-0 items-center justify-center text-ink-muted">
         <MagnifyingGlassIcon size={13} />
       </span>
@@ -26,7 +26,7 @@ function PaletteSearchField({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 text-ink-muted"
           >
-            Search or run command...
+            Search or run a command
           </span>
         )}
         {/* Focus never leaves this field; it tells screen readers which row is active */}

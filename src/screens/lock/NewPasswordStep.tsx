@@ -16,7 +16,7 @@ function NewPasswordStep({ onBack, onUnlocked }: NewPasswordStepProps) {
     <div className="w-full max-w-90 animate-fade-in motion-reduce:animate-none">
       <h1 className="text-title font-semibold">Choose a new master password</h1>
       <p className="mt-1 text-label text-ink-secondary">
-        Your recovery phrase stays the same. Keep it somewhere safe
+        Your recovery phrase stays the same. Keep it somewhere safe.
       </p>
       <NewPasswordForm
         submitLabel="Save and unlock"

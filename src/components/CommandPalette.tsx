@@ -86,7 +86,7 @@ function CommandPalette({
       {/* Dims the window and catches a click anywhere outside the palette */}
       <div onClick={onClose} className="fixed inset-0 z-40 bg-scrim" />
       {/* Keeps the search button's exact place; the panel grows down from it */}
-      <div className="relative z-50 h-7 w-100">
+      <div className="relative z-50 h-8 w-110">
         <div
           role="dialog"
           aria-modal="true"

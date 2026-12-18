@@ -23,7 +23,7 @@ function FormActions({
       </button>
       {/* type="submit": clicking Save and pressing Enter both send the form */}
       <button type="submit" disabled={!canSave} className="btn btn-primary">
-        {isNew ? "Add Item" : "Save"}
+        {isNew ? "Add item" : "Save"}
       </button>
       <button
         type="button"

@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react";
+import { CloudIcon, LaptopIcon } from "@phosphor-icons/react";
 import type { SyncKeep } from "../types/vault";
 
 type SyncConflictDialogProps = {
@@ -32,32 +33,48 @@ function SyncConflictDialog({ onKeep, onCancel }: SyncConflictDialogProps) {
           Both devices changed
         </h2>
         <p className="mt-1 text-label text-ink-secondary">
-          This device and another one changed the vault since the last sync.
-          Choose which copy to keep. The other copy's changes are lost.
+          Pick the copy to keep. The other copy's changes are lost.
         </p>
-        <div className="mt-5 flex justify-end gap-2">
-          {/* Cancel first and focused: doing nothing is the safe choice */}
+
+        {/* Two equal choices, so neither gets the black primary button */}
+        <div className="-mx-2 mt-4 flex flex-col gap-0.5">
           <button
             type="button"
-            autoFocus
-            onClick={onCancel}
-            className="btn btn-secondary"
+            onClick={() => onKeep("thisDevice")}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-sharp px-2 py-2 text-left hover:bg-surface-selected"
           >
-            Cancel
+            <LaptopIcon size={20} weight="light" className="shrink-0 text-ink-secondary" />
+            <span>
+              <span className="block font-medium">This device</span>
+              <span className="block text-label text-ink-secondary">
+                Upload it and replace the server's copy
+              </span>
+            </span>
           </button>
           <button
             type="button"
             onClick={() => onKeep("server")}
-            className="btn btn-secondary"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-sharp px-2 py-2 text-left hover:bg-surface-selected"
           >
-            Keep the server's
+            <CloudIcon size={20} weight="light" className="shrink-0 text-ink-secondary" />
+            <span>
+              <span className="block font-medium">The server's copy</span>
+              <span className="block text-label text-ink-secondary">
+                Download it and replace this device's copy
+              </span>
+            </span>
           </button>
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          {/* Focused first: doing nothing is the safe choice */}
           <button
             type="button"
-            onClick={() => onKeep("thisDevice")}
-            className="btn btn-primary"
+            autoFocus
+            onClick={onCancel}
+            className="btn btn-ghost"
           >
-            Keep this device
+            Cancel
           </button>
         </div>
       </div>
