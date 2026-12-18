@@ -1,7 +1,7 @@
 [package]
 name = "adyton"
-version = "0.1.0"
-description = "A Tauri App"
+version = "0.2.0"
+description = "Local-first password manager with end-to-end encryption"
 authors = ["Jakub Augustin"]
 edition = "2024"
 license = "AGPL-3.0-only"

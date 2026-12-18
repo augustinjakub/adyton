@@ -1,7 +1,7 @@
 {
   "name": "adyton",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local-first, open-source password manager built with Tauri.",
   "type": "module",
   "license": "AGPL-3.0-only",

@@ -1,2 +1,4 @@
 /target
 *.db
+# The demo vault ships with the source, see the release notes
+!adyton-server.db

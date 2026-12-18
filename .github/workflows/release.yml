@@ -49,14 +49,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__ # __VERSION__ = the version in tauri.conf.json
-          releaseName: Adyton v__VERSION__ (UI preview)
+          releaseName: Adyton v__VERSION__
           releaseDraft: true
           prerelease: true
           args: ${{ matrix.args }}
           releaseBody: |
-            A preview of the user interface for testing. The backend is still a mock: nothing is encrypted or saved, and everything resets when you close the app. Please don't enter real passwords.
+            A local-first password manager with end-to-end encryption, made as a bachelor's thesis project. All encryption runs in Rust on your device (Argon2id, AES-256-GCM), and the optional sync server only ever stores an encrypted copy. It has not had an independent security audit, so please don't rely on it for your real passwords yet.
 
-            The app opens a locked demo vault filled with sample logins. Unlock it with the demo password `leatherJACKET`.
+            The app starts empty: create a new vault, or try the demo vault described below.
 
             **Which file to download**
             - Mac with Apple Silicon (M1 or newer): the file ending in `aarch64.dmg`
@@ -68,3 +68,12 @@ jobs:
             **First launch** (the app isn't signed with a developer certificate yet)
             - macOS: drag Adyton to Applications and open it. When macOS says it can't verify the app, click Done, then go to System Settings → Privacy & Security and click "Open Anyway".
             - Windows: when "Windows protected your PC" appears, click "More info", then "Run anyway".
+
+            **Demo vault** (fictional data, master password `AdytonDemoVault`)
+            The demo lives on the sync server that comes with the source code (download "Source code (zip)" below). It needs Rust (https://rustup.rs) and an empty app, one that hasn't created a vault yet.
+            1. In the unzipped source folder run `cd server`, then `cargo run --release`. The server listens on `127.0.0.1:8787` and keeps its data in `server/adyton-server.db`.
+            2. Open Adyton, choose "Add this device", and enter the server address `http://127.0.0.1:8787`, the sync code `2e7fd214a6c29650e5a5572b96ea48f2` and the master password.
+
+            The server file holds only a hash of the sync code and the encrypted vault: open it with `sqlite3 adyton-server.db "SELECT hex(token_hash), version, length(data) FROM vaults"` to see for yourself.
+            To try recovery, press "Use recovery phrase" on the lock screen and enter the demo's 24 words: `reveal city advance left trick panda admit true clarify similar cherry metal announce bachelor exercise roast bounce grunt bus chronic speak hurt depart rich`.
+            To start over with an empty app, quit Adyton and delete its data folder: macOS `~/Library/Application Support/com.vamos.adyton/`, Windows `%APPDATA%\com.vamos.adyton\`, Linux `~/.local/share/com.vamos.adyton/`.
