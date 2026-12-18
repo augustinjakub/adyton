@@ -27,7 +27,7 @@ getrandom = "0.3"
 aes-gcm = { version = "0.10", features = ["zeroize"] }
 zeroize = { version = "1", features = ["zeroize_derive"] }
 argon2 = { version = "0.5", features = ["zeroize"] }
-hkdf = "0.12"
+hkdf = "0.13"
 sha2 = "0.10"
 bip39 = { version = "2", features = ["zeroize"] }
 unicode-normalization = "0.1"
